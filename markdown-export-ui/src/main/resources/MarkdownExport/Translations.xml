@@ -37,8 +37,19 @@
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
   <content>markdownExport.hint=Export as a single Markdown (MD) file
+markdownExport.title=Markdown Export
+markdownExport.description=Export pages to a Markdown file from the Export menu of a page.
+markdownExport.download=Download the Markdown file
+markdownExport.cancel=Cancel the export
+markdownExport.finish.success=The pages are exported.
+markdownExport.finish.warning=The pages are exported, but errors occurred:
+markdownExport.finish.canceled=The export was canceled.
+markdownExport.finish.error=The export failed.
+markdownExport.notFound=This export doesn't exist (anymore).
+markdownExport.noFile=This export has no Markdown file (anymore).
 markdownExport.noPages=None of the selected pages exist or can be viewed.
-markdownExport.failed=Failed to export the pages to Markdown: {0}</content>
+markdownExport.failed=Failed to start the export: {0}
+markdownExport.invalidToken=The request can't be verified. Open the Export menu, or reload the export status, and try again.</content>
   <object>
     <name>MarkdownExport.Translations</name>
     <number>0</number>

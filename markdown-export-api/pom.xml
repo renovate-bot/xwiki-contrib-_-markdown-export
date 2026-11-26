@@ -65,6 +65,23 @@
       <artifactId>xwiki-commons-script</artifactId>
       <version>${commons.version}</version>
     </dependency>
+    <!-- The export runs as a job, whose status scripts access through a script-safe wrapper. -->
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-job-api</artifactId>
+      <version>${platform.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.commons</groupId>
+      <artifactId>xwiki-commons-job-default</artifactId>
+      <version>${commons.version}</version>
+    </dependency>
+    <!-- The Markdown file is stored as a temporary resource. -->
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-resource-temporary</artifactId>
+      <version>${platform.version}</version>
+    </dependency>
     <!-- Used to convert the HTML produced by macros. -->
     <dependency>
       <groupId>org.xwiki.rendering</groupId>

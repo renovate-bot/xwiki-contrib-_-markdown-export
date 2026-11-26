@@ -1,9 +1,12 @@
 org.xwiki.contrib.markdownexport.internal.CodeBlockConverter
 org.xwiki.contrib.markdownexport.internal.HeadingNormalizer
 org.xwiki.contrib.markdownexport.internal.HTMLConverter
+org.xwiki.contrib.markdownexport.internal.job.MarkdownExportJob
+org.xwiki.contrib.markdownexport.internal.job.MarkdownExportRequestFactory
 org.xwiki.contrib.markdownexport.internal.LinkConverter
 org.xwiki.contrib.markdownexport.internal.MarkdownExporter
 org.xwiki.contrib.markdownexport.internal.MarkdownFragments
 org.xwiki.contrib.markdownexport.internal.MessageBoxConverter
 org.xwiki.contrib.markdownexport.internal.PageContentConverter
+org.xwiki.contrib.markdownexport.internal.script.SafeMarkdownExportJobStatusProvider
 org.xwiki.contrib.markdownexport.script.MarkdownExportScriptService

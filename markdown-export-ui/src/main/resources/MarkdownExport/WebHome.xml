@@ -31,51 +31,253 @@
   <author>xwiki:XWiki.Admin</author>
   <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
   <version>1.1</version>
-  <title/>
+  <title>$services.localization.render('markdownExport.title')</title>
   <comment/>
   <minorEdit>false</minorEdit>
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
   <content>{{velocity output="false"}}
-#macro (sendMarkdownExportError $error)
-  #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($error))
-  #set ($message = $services.localization.render('markdownExport.failed', [$rootCauseMessage]))
-  #if ($response.isCommitted())
-    ## A part of the file was sent already. End it with the error, so that it isn't taken for a complete export.
-    #set ($writer = $response.writer)
-    #set ($discard = $writer.println())
-    #set ($discard = $writer.println())
-    #set ($discard = $writer.println("&gt; $message"))
+#template('job_macros.vm')
+## The page only shows the status of exports.
+#set ($displayDocExtra = false)
+#set ($discard = $xwiki.ssx.use('MarkdownExport.WebHome'))
+##
+## Shows the download of the Markdown file, or why there is none.
+#macro (markdownExportFinishedMessage $status $jobId)
+  #if ($status.error || $status.canceled)
+    #jobFinishedMessage($status, 'markdownExport')
+  #else
+    #set ($downloadURL = $doc.getURL('get', $escapetool.url({'jobId': $jobId, 'download': 'true'})))
+    #set ($downloadLabel = $services.localization.render('markdownExport.download'))
+    #set ($download = "&lt;a class='btn btn-primary' href='$escapetool.xml($downloadURL)'&gt;$services.icon.renderHTML('download') $escapetool.xml($downloadLabel)&lt;/a&gt;")
+    #if ($status.logTail.hasLogLevel('error'))
+      #set ($message = $services.localization.render('markdownExport.finish.warning'))
+      #warning("$escapetool.xml($message) $download")
+      #printStatusLog($status)
+    #else
+      #set ($message = $services.localization.render('markdownExport.finish.success'))
+      #success("$escapetool.xml($message) $download")
+    #end
+  #end
+#end
+##
+## The export page handles these requests:
+## * starting an export, with the pages selected in the export dialog and a CSRF token: the export format URL below
+##   carries the token, which the export tree keeps when it posts the selection, and which lets the single page export
+##   start with a GET request;
+## * canceling an export, with a CSRF token;
+## * the status of an export as JSON, for the progress bar, and the download of the Markdown file (get action);
+## * displaying the status of an export (view action).
+## Only the user who started an export gets its status and its file. All guests count as the same user, and share the
+## same CSRF token, but they only export what guests can view anyway.
+#set ($jobId = $request.getParameterValues('jobId'))
+#set ($jobStatus = $NULL)
+#if ($jobId)
+  #set ($jobStatus = $services.markdownExport.getJobStatus($jobId))
+#end
+#set ($formToken = "$!request.get('form_token')")
+#set ($errorMessage = $NULL)
+#if ($formToken != '' &amp;&amp; !$services.csrf.isTokenValid($formToken))
+  #set ($discard = $response.setStatus(403))
+  #set ($errorMessage = $services.localization.render('markdownExport.invalidToken'))
+#elseif ($formToken != '' &amp;&amp; !$jobId)
+  #set ($documents = $services.markdownExport.getSelectedDocuments())
+  #if (!$documents)
+    #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($services.markdownExport.lastError))
+    #set ($errorMessage = $services.localization.render('markdownExport.failed', [$rootCauseMessage]))
+  #elseif ($documents.isEmpty())
+    #set ($discard = $response.setStatus(404))
+    #set ($errorMessage = $services.localization.render('markdownExport.noPages'))
+  #else
+    #set ($newJobId = $services.markdownExport.startExport($documents))
+    #if ($newJobId)
+      #set ($discard = $response.sendRedirect($doc.getURL('view', $escapetool.url({'jobId': $newJobId}))))
+      #set ($discard = $xcontext.setFinished(true))
+    #else
+      #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($services.markdownExport.lastError))
+      #set ($errorMessage = $services.localization.render('markdownExport.failed', [$rootCauseMessage]))
+    #end
+  #end
+#elseif ($formToken != '' &amp;&amp; $jobStatus &amp;&amp; $request.get('action') == 'cancel')
+  #set ($discard = $jobStatus.cancel())
+  #set ($discard = $response.sendRedirect($doc.getURL('view', $escapetool.url({'jobId': $jobId}))))
+  #set ($discard = $xcontext.setFinished(true))
+#elseif ($jobStatus &amp;&amp; $xcontext.action == 'get' &amp;&amp; $request.get('download') == 'true')
+  ## See writeMarkdownFile for the fixed content type.
+  #set ($discard = $response.setContentType('text/markdown; charset=UTF-8'))
+  #set ($discard = $response.setHeader('X-Content-Type-Options', 'nosniff'))
+  ## RFC 5987 doesn't allow '*' in an encoded value, which URL encoding keeps.
+  #set ($fileName = $escapetool.url($jobStatus.fileName).replace('*', '%2A'))
+  #set ($discard = $response.setHeader('Content-Disposition', "attachment; filename*=UTF-8''$fileName"))
+  #if ($services.markdownExport.writeMarkdownFile($jobId, $response.outputStream) || $response.isCommitted())
+    ## Once a part of the file is sent, nothing else can be sent.
+    #set ($discard = $xcontext.setFinished(true))
   #else
     #set ($discard = $response.reset())
-    #set ($discard = $response.sendError(500, $message))
+    #set ($discard = $response.setStatus(404))
+    #set ($errorMessage = $services.localization.render('markdownExport.noFile'))
   #end
+#elseif ($jobStatus &amp;&amp; $xcontext.action == 'get')
+  #getJobStatusJSON($jobStatus, $json, 'markdownExport')
+  #if ($jobStatus.state == 'FINISHED')
+    #set ($json.message = "#markdownExportFinishedMessage($jobStatus, $jobId)")
+  #end
+  #jsonResponse($json)
 #end
 {{/velocity}}
 
-{{velocity wiki="false"}}
-## Downloads the pages selected by the request as a single Markdown file. The URL of the export format (see below)
-## selects the current page; the export tree replaces that selection.
-#if ($xcontext.action == 'get')
-  #set ($documents = $services.markdownExport.getSelectedDocuments())
-  #if (!$documents)
-    #sendMarkdownExportError($services.markdownExport.lastError)
-  #elseif ($documents.isEmpty())
-    #set ($discard = $response.sendError(404, $services.localization.render('markdownExport.noPages')))
-  #else
-    ## Name the file after the first page, which is the page the export was started from, unless it was unselected.
-    #set ($title = $xwiki.getDocument($documents.get(0)).translatedDocument.plainTitle)
-    ## RFC 6266 file name: percent-encoded UTF-8.
-    #set ($fileName = $escapetool.url("${title}.md"))
-    #set ($discard = $response.setContentType('text/markdown; charset=UTF-8'))
-    #set ($discard = $response.setHeader('Content-Disposition', "attachment; filename*=UTF-8''$fileName"))
-    #if (!$services.markdownExport.export($documents, $response.writer))
-      #sendMarkdownExportError($services.markdownExport.lastError)
+{{velocity}}
+{{html clean="false"}}
+#if ($errorMessage)
+  #error($escapetool.xml($errorMessage))
+#elseif ($jobId &amp;&amp; !$jobStatus)
+  #set ($discard = $response.setStatus(404))
+  #error($escapetool.xml($services.localization.render('markdownExport.notFound')))
+#elseif ($jobStatus &amp;&amp; $jobStatus.state == 'FINISHED')
+  #markdownExportFinishedMessage($jobStatus, $jobId)
+#elseif ($jobStatus)
+  #set ($statusURL = $doc.getURL('get', $escapetool.url({'jobId': $jobId, 'outputSyntax': 'plain'})))
+  &lt;div class="markdown-export-status"&gt;
+  #displayJobStatus($jobStatus, 'markdownExport', $statusURL)
+  &lt;form class="markdown-export-cancel" action="$escapetool.xml($doc.getURL('view'))" method="post"&gt;
+    &lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)" /&gt;
+    &lt;input type="hidden" name="action" value="cancel" /&gt;
+    #foreach ($jobIdPart in $jobId)
+      &lt;input type="hidden" name="jobId" value="$escapetool.xml($jobIdPart)" /&gt;
     #end
-  #end
-  #set ($discard = $xcontext.setFinished(true))
+    &lt;button type="submit" class="btn btn-default"&gt;$escapetool.xml($services.localization.render('markdownExport.cancel'))&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;/div&gt;
+#else
+  &lt;p&gt;$escapetool.xml($services.localization.render('markdownExport.description'))&lt;/p&gt;
 #end
+{{/html}}
 {{/velocity}}</content>
+  <object>
+    <name>MarkdownExport.WebHome</name>
+    <number>0</number>
+    <className>XWiki.StyleSheetExtension</className>
+    <guid>5b1e7c2a-9d4f-4e8a-b3c6-2f7a1d9e0c84</guid>
+    <class>
+      <name>XWiki.StyleSheetExtension</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <cache>
+        <cache>0</cache>
+        <defaultValue>long</defaultValue>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>cache</name>
+        <number>5</number>
+        <prettyName>Caching policy</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>long|short|default|forbid</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </cache>
+      <code>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>code</name>
+        <number>2</number>
+        <prettyName>Code</prettyName>
+        <restricted>0</restricted>
+        <rows>20</rows>
+        <size>50</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </code>
+      <contentType>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentType</name>
+        <number>6</number>
+        <prettyName>Content Type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>CSS|LESS</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentType>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <parse>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>parse</name>
+        <number>4</number>
+        <prettyName>Parse content</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </parse>
+      <use>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>use</name>
+        <number>3</number>
+        <prettyName>Use this extension</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>currentPage|onDemand|always</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </use>
+    </class>
+    <property>
+      <cache>long</cache>
+    </property>
+    <property>
+      <code>/* The export can only be canceled until it's finished, when the status shows a message box instead of the progress
+   bar (the progress bar contains a hidden box of its own). */
+.markdown-export-status:has(.job-status &gt; .box) .markdown-export-cancel {
+  display: none;
+}</code>
+    </property>
+    <property>
+      <contentType>CSS</contentType>
+    </property>
+    <property>
+      <name>Markdown Export status</name>
+    </property>
+    <property>
+      <parse>0</parse>
+    </property>
+    <property>
+      <use>onDemand</use>
+    </property>
+  </object>
   <object>
     <name>MarkdownExport.WebHome</name>
     <number>0</number>
@@ -214,7 +416,7 @@
       <parameters>label=Markdown
 hint=markdownExport.hint
 icon=file-text
-url=$xwiki.getURL('MarkdownExport.WebHome', 'get', "pages=$escapetool.url($services.model.serialize($doc.documentReference, 'default'))&amp;language=$escapetool.url($xcontext.locale)")
+url=$xwiki.getURL('MarkdownExport.WebHome', 'view', "pages=$escapetool.url($services.model.serialize($doc.documentReference, 'default'))&amp;language=$escapetool.url($xcontext.locale)&amp;form_token=$escapetool.url($services.csrf.token)")
 multipage=true
 filterHiddenPages=true
 excludeNestedPagesByDefault=true

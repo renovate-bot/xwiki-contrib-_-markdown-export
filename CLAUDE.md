@@ -6,11 +6,13 @@ the export dialog. For an overview see the [README](README.md).
 ## Application Basics
 
 - `markdown-export-api`: the Java components - the script service `$services.markdownExport` in
-  `org.xwiki.contrib.markdownexport.script`, everything else in `internal`. `MarkdownExporter` renders the pages as
-  in view mode and `PageContentConverter` prepares the rendered XDOM for the `markdown/1.2` renderer of the
+  `org.xwiki.contrib.markdownexport.script`, everything else in `internal`. The export runs as a job
+  (`internal.job.MarkdownExportJob`), which writes the file as a temporary resource. `MarkdownExporter` renders the
+  pages as in view mode and `PageContentConverter` prepares the rendered XDOM for the `markdown/1.2` renderer of the
   CommonMark Markdown Syntax 1.2 extension (`org.xwiki.contrib.markdown:syntax-markdown-commonmark12`).
 - `markdown-export-ui`: the XAR with the space `MarkdownExport` - the export format (UI extension of
-  `org.xwiki.platform.template.exportFormats`) and the page behind it, and the translations.
+  `org.xwiki.platform.template.exportFormats`), the page that starts an export and shows its status with XWiki's
+  job UI (`job_macros.vm`), and the translations.
 
 ## Setup and Development
 
@@ -28,7 +30,9 @@ Build from the repository root with `xmvn`, as the `xwiki-build` skill describes
   `xmvn clean install -B -ntp -Pquality -pl markdown-export-api`. `-Pquality` enforces the coverage threshold
   `xwiki.jacoco.instructionRatio` in its `pom.xml`. The tests use the real `xwiki/2.1` parser, `html/5.0` parser and
   `markdown/1.2` renderer.
-- On a development XWiki: export pages through the export dialog in the browser, and check the downloaded file.
+- On a development XWiki: export pages through the export dialog in the browser, and check the progress, the cancel
+  button and the downloaded file. Exports of a few pages finish almost at once; select several spaces to see the
+  progress and to cancel.
 
 ## Code Quality and Verification
 
@@ -52,9 +56,14 @@ The user documentation is the [README](README.md) until the extension page on ex
 
 - The code has to run on XWiki 17.10.0 and later (`platform.version` of the parent `parent-platform` 17.10.0-3): use
   only APIs available in 17.10.0.
-- It uses internal platform classes, which have no compatibility guarantee: `DocumentSelectionResolver` (oldcore),
-  `NavigationTreeDocumentReferenceComparator` (`xwiki-platform-export-pdf-default`) and `DocumentDisplayer`
-  (`xwiki-platform-display-api`). Check them when raising the minimal XWiki version.
+- It uses internal XWiki classes, which have no compatibility guarantee: `DocumentSelectionResolver` and
+  `XWikiContextContextStore` (oldcore), `NavigationTreeDocumentReferenceComparator`
+  (`xwiki-platform-export-pdf-default`), `DocumentDisplayer` (`xwiki-platform-display-api`) and
+  `SafeCancelableJobStatus` (`xwiki-commons-job-default`).
+  Check them when raising the minimal XWiki version.
+- Only the user who started an export may get its status and file, since the pages are rendered as this user. Use
+  `$services.markdownExport.getJobStatus`, never `$services.job.getJobStatus`, and serve the file through
+  `writeMarkdownFile`, never through the URL of its temporary resource (see their Javadoc).
 - Everything outside the `internal` packages is public API; Revapi checks it for compatibility with the last release.
 
 ---

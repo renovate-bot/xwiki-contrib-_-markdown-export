@@ -36,6 +36,8 @@ import org.xwiki.configuration.internal.MemoryConfigurationSource;
 import org.xwiki.display.internal.ConfiguredDocumentDisplayer;
 import org.xwiki.display.internal.DocumentDisplayer;
 import org.xwiki.display.internal.DocumentDisplayerParameters;
+import org.xwiki.job.event.status.JobProgressManager;
+import org.xwiki.job.internal.DefaultJobProgressManager;
 import org.xwiki.localization.ContextualLocalizationManager;
 import org.xwiki.localization.internal.DefaultContextualLocalizationManager;
 import org.xwiki.model.EntityType;
@@ -63,21 +65,18 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
-import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.DefaultDocumentAccessBridge;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.XWikiContextProvider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -95,7 +94,8 @@ import static org.mockito.Mockito.when;
     DefaultLinkLabelGenerator.class,
     XWikiContextProvider.class,
     ConfiguredDocumentDisplayer.class,
-    DefaultContextualLocalizationManager.class
+    DefaultContextualLocalizationManager.class,
+    DefaultJobProgressManager.class
 })
 class MarkdownExporterTest
 {
@@ -128,6 +128,9 @@ class MarkdownExporterTest
     @MockComponent
     private ContextualLocalizationManager localization;
 
+    @MockComponent
+    private JobProgressManager progressManager;
+
     @Mock
     private XWikiContext xcontext;
 
@@ -156,29 +159,36 @@ class MarkdownExporterTest
     }
 
     @Test
-    void renderWithTheExportAction() throws Exception
+    void reportProgressPerPage() throws Exception
     {
         mockDocument(ALICE, "Alice", "Text A");
-        when(this.xcontext.getAction()).thenReturn("get");
+        mockDocument(BOB, "Bob", "Text B");
+        MarkdownExporter exporter = this.componentManager.getInstance(MarkdownExporter.class);
 
-        export(List.of(ALICE));
+        exporter.export(List.of(ALICE, BOB), new StringWriter(), () -> false);
 
-        // Scripts in the exported pages see the export action, not the action of the request.
-        InOrder inOrder = inOrder(this.xcontext, this.documentDisplayer);
-        inOrder.verify(this.xcontext).setAction("export");
-        inOrder.verify(this.documentDisplayer, times(2)).display(any(), any());
-        inOrder.verify(this.xcontext).setAction("get");
+        InOrder inOrder = inOrder(this.progressManager);
+        inOrder.verify(this.progressManager).pushLevelProgress(2, exporter);
+        inOrder.verify(this.progressManager).startStep(exporter);
+        inOrder.verify(this.progressManager).endStep(exporter);
+        inOrder.verify(this.progressManager).startStep(exporter);
+        inOrder.verify(this.progressManager).endStep(exporter);
+        inOrder.verify(this.progressManager).popLevelProgress(exporter);
     }
 
     @Test
-    void restoreTheActionWhenTheExportFails() throws Exception
+    void stopWhenCanceled() throws Exception
     {
-        when(this.xcontext.getAction()).thenReturn("get");
-        XWikiException exception = new XWikiException();
-        when(this.xwiki.getDocument(ALICE, this.xcontext)).thenThrow(exception);
+        mockDocument(ALICE, "Alice", "Text A");
+        mockDocument(BOB, "Bob", "Text B");
+        MarkdownExporter exporter = this.componentManager.getInstance(MarkdownExporter.class);
 
-        assertSame(exception, assertThrows(XWikiException.class, () -> export(List.of(ALICE))));
-        verify(this.xcontext).setAction("get");
+        // Canceled once the first page is loaded.
+        exporter.export(List.of(ALICE, BOB), new StringWriter(),
+            () -> !mockingDetails(this.xwiki).getInvocations().isEmpty());
+
+        verify(this.xwiki).getDocument(ALICE, this.xcontext);
+        verify(this.xwiki, never()).getDocument(BOB, this.xcontext);
     }
 
     @Test
@@ -246,7 +256,8 @@ class MarkdownExporterTest
     private String export(List<DocumentReference> documents) throws Exception
     {
         StringWriter writer = new StringWriter();
-        this.componentManager.<MarkdownExporter>getInstance(MarkdownExporter.class).export(documents, writer);
+        this.componentManager.<MarkdownExporter>getInstance(MarkdownExporter.class).export(documents, writer,
+            () -> false);
         return writer.toString();
     }
 

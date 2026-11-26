@@ -16,8 +16,12 @@ Export one or more wiki pages to a single Markdown file
 ## Usage
 
 Open the *Export* dialog of a page and choose *Markdown*. On a page with child pages, select the pages to export
-in the page tree, as for the PDF export. The selected pages are exported, in the order of the page tree, to a single
-Markdown file:
+in the page tree, as for the PDF export. The export runs in the background and shows its progress; it can be
+canceled. Exports run one at a time, so an export waits while those other users started before are running. Once it's
+finished, download the Markdown file. Only the user who started an export gets the file and its log. The file is
+temporary: it's gone after a restart of XWiki.
+
+The selected pages are exported, in the order of the page tree, to a single Markdown file:
 
 * Each page starts with its title as a level 1 heading; the headings of the page content start at level 2.
 * Links to exported pages and their headings point to the headings in the file, using the anchors GitHub generates.
@@ -33,6 +37,8 @@ The pages are rendered as in view mode, so the file contains the output of the m
   containing several blocks are written incorrectly (MARKDOWN-97, MARKDOWN-111, fixed for 8.10.0).
 * Other Markdown viewers than GitHub's, e.g. GitLab, generate different anchors for some headings.
 * Embedded content such as iframes is lost, and relative URLs in the content of the HTML macro stay relative.
+* All guests count as the same user: a guest who knows the address of another guest's export can download its file.
+  Guests only export what guests can view, though.
 
 ## Building
 
