@@ -57,4 +57,29 @@
       <version>${platform.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.xwiki.commons</groupId>
+        <artifactId>xwiki-commons-tool-xar-plugin</artifactId>
+        <configuration>
+          <!-- See "Code in wiki pages" under "Project-Specific Guidelines" in CLAUDE.md. -->
+          <transformations>
+            <transformation>
+              <action>INSERT_TEXT</action>
+              <file>MarkdownExport/WebHome.xml</file>
+              <xpath>/xwikidoc/content</xpath>
+              <content>src/main/resources/MarkdownExport/WebHome.content.xwiki</content>
+            </transformation>
+            <transformation>
+              <action>INSERT_TEXT</action>
+              <file>MarkdownExport/WebHome.xml</file>
+              <xpath>/xwikidoc/object[className='XWiki.StyleSheetExtension']/property/code</xpath>
+              <content>src/main/resources/MarkdownExport/WebHome.ssx.css</content>
+            </transformation>
+          </transformations>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>

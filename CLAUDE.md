@@ -11,8 +11,9 @@ the export dialog. For an overview see the [README](README.md).
   pages as in view mode and `PageContentConverter` prepares the rendered XDOM for the `markdown/1.2` renderer of the
   CommonMark Markdown Syntax 1.2 extension (`org.xwiki.contrib.markdown:syntax-markdown-commonmark12`).
 - `markdown-export-ui`: the XAR with the space `MarkdownExport` - the export format (UI extension of
-  `org.xwiki.platform.template.exportFormats`), the page that starts an export and shows its status with XWiki's
-  job UI (`job_macros.vm`), and the translations.
+  `org.xwiki.platform.template.exportFormats`), the page `MarkdownExport.WebHome` (code in
+  `WebHome.content.xwiki`) that starts an export and shows its status with XWiki's job UI (`job_macros.vm`), and the
+  translations.
 
 ## Setup and Development
 
@@ -49,6 +50,19 @@ The user documentation is the [README](README.md) until the extension page on ex
 - This is an XWiki contrib project. Where the common rules below conflict with the official XWiki development
   conventions (the `xwiki` plugin's skills and knowledge base, dev.xwiki.org, contrib.xwiki.org), the XWiki
   conventions take precedence.
+- Code in wiki pages: the common rule on separate source files (`CLAUDE.xwiki_rules.md`) applies as follows. Code
+  longer than a few lines - page content, the code of JavaScript and style sheet skin extensions (JSX, SSX) and of
+  wiki macros - is a file next to the page's XML, inserted by an `INSERT_TEXT` transformation
+  (https://dev.xwiki.org/xwiki/bin/view/Community/XARPlugin) in `markdown-export-ui/pom.xml`; the element in the XML
+  stays empty. Short values
+  such as UI extension parameters and titles stay in the XML, and so do translation pages, which Weblate works on.
+  - An XPath that matches nothing only logs `Can't find any node matching the xpath` and the page ships empty: after
+    changing a transformation, check the build log for that warning.
+  - Name the file after the page and the part it holds, with the extension of its syntax: `<Page>.content.xwiki`,
+    `<Page>.macro.xwiki`, `<Page>.ssx.css` or `.less`, `<Page>.jsx.js`.
+  - License header: a block comment in CSS, LESS and JavaScript files (the build checks only `.js`). In wiki syntax
+    files a leading header would be rendered: put it as `##` lines right after the opening `{{velocity ...}}` line,
+    or into a `{{comment}}` macro if the page has no Velocity.
 - Commit messages follow the XWiki convention (`xwiki-pull-request` skill) with the issue key `XWIKI-25872` until the
   project has its own JIRA project; this replaces the commit message format of the common rules.
 

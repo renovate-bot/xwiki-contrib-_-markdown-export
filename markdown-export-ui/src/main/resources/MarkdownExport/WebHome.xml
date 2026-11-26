@@ -36,123 +36,7 @@
   <minorEdit>false</minorEdit>
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
-  <content>{{velocity output="false"}}
-#template('job_macros.vm')
-## The page only shows the status of exports.
-#set ($displayDocExtra = false)
-#set ($discard = $xwiki.ssx.use('MarkdownExport.WebHome'))
-##
-## Shows the download of the Markdown file, or why there is none.
-#macro (markdownExportFinishedMessage $status $jobId)
-  #if ($status.error || $status.canceled)
-    #jobFinishedMessage($status, 'markdownExport')
-  #else
-    #set ($downloadURL = $doc.getURL('get', $escapetool.url({'jobId': $jobId, 'download': 'true'})))
-    #set ($downloadLabel = $services.localization.render('markdownExport.download'))
-    #set ($download = "&lt;a class='btn btn-primary' href='$escapetool.xml($downloadURL)'&gt;$services.icon.renderHTML('download') $escapetool.xml($downloadLabel)&lt;/a&gt;")
-    #if ($status.logTail.hasLogLevel('error'))
-      #set ($message = $services.localization.render('markdownExport.finish.warning'))
-      #warning("$escapetool.xml($message) $download")
-      #printStatusLog($status)
-    #else
-      #set ($message = $services.localization.render('markdownExport.finish.success'))
-      #success("$escapetool.xml($message) $download")
-    #end
-  #end
-#end
-##
-## The export page handles these requests:
-## * starting an export, with the pages selected in the export dialog and a CSRF token: the export format URL below
-##   carries the token, which the export tree keeps when it posts the selection, and which lets the single page export
-##   start with a GET request;
-## * canceling an export, with a CSRF token;
-## * the status of an export as JSON, for the progress bar, and the download of the Markdown file (get action);
-## * displaying the status of an export (view action).
-## Only the user who started an export gets its status and its file. All guests count as the same user, and share the
-## same CSRF token, but they only export what guests can view anyway.
-#set ($jobId = $request.getParameterValues('jobId'))
-#set ($jobStatus = $NULL)
-#if ($jobId)
-  #set ($jobStatus = $services.markdownExport.getJobStatus($jobId))
-#end
-#set ($formToken = "$!request.get('form_token')")
-#set ($errorMessage = $NULL)
-#if ($formToken != '' &amp;&amp; !$services.csrf.isTokenValid($formToken))
-  #set ($discard = $response.setStatus(403))
-  #set ($errorMessage = $services.localization.render('markdownExport.invalidToken'))
-#elseif ($formToken != '' &amp;&amp; !$jobId)
-  #set ($documents = $services.markdownExport.getSelectedDocuments())
-  #if (!$documents)
-    #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($services.markdownExport.lastError))
-    #set ($errorMessage = $services.localization.render('markdownExport.failed', [$rootCauseMessage]))
-  #elseif ($documents.isEmpty())
-    #set ($discard = $response.setStatus(404))
-    #set ($errorMessage = $services.localization.render('markdownExport.noPages'))
-  #else
-    #set ($newJobId = $services.markdownExport.startExport($documents))
-    #if ($newJobId)
-      #set ($discard = $response.sendRedirect($doc.getURL('view', $escapetool.url({'jobId': $newJobId}))))
-      #set ($discard = $xcontext.setFinished(true))
-    #else
-      #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($services.markdownExport.lastError))
-      #set ($errorMessage = $services.localization.render('markdownExport.failed', [$rootCauseMessage]))
-    #end
-  #end
-#elseif ($formToken != '' &amp;&amp; $jobStatus &amp;&amp; $request.get('action') == 'cancel')
-  #set ($discard = $jobStatus.cancel())
-  #set ($discard = $response.sendRedirect($doc.getURL('view', $escapetool.url({'jobId': $jobId}))))
-  #set ($discard = $xcontext.setFinished(true))
-#elseif ($jobStatus &amp;&amp; $xcontext.action == 'get' &amp;&amp; $request.get('download') == 'true')
-  ## See writeMarkdownFile for the fixed content type.
-  #set ($discard = $response.setContentType('text/markdown; charset=UTF-8'))
-  #set ($discard = $response.setHeader('X-Content-Type-Options', 'nosniff'))
-  ## RFC 5987 doesn't allow '*' in an encoded value, which URL encoding keeps.
-  #set ($fileName = $escapetool.url($jobStatus.fileName).replace('*', '%2A'))
-  #set ($discard = $response.setHeader('Content-Disposition', "attachment; filename*=UTF-8''$fileName"))
-  #if ($services.markdownExport.writeMarkdownFile($jobId, $response.outputStream) || $response.isCommitted())
-    ## Once a part of the file is sent, nothing else can be sent.
-    #set ($discard = $xcontext.setFinished(true))
-  #else
-    #set ($discard = $response.reset())
-    #set ($discard = $response.setStatus(404))
-    #set ($errorMessage = $services.localization.render('markdownExport.noFile'))
-  #end
-#elseif ($jobStatus &amp;&amp; $xcontext.action == 'get')
-  #getJobStatusJSON($jobStatus, $json, 'markdownExport')
-  #if ($jobStatus.state == 'FINISHED')
-    #set ($json.message = "#markdownExportFinishedMessage($jobStatus, $jobId)")
-  #end
-  #jsonResponse($json)
-#end
-{{/velocity}}
-
-{{velocity}}
-{{html clean="false"}}
-#if ($errorMessage)
-  #error($escapetool.xml($errorMessage))
-#elseif ($jobId &amp;&amp; !$jobStatus)
-  #set ($discard = $response.setStatus(404))
-  #error($escapetool.xml($services.localization.render('markdownExport.notFound')))
-#elseif ($jobStatus &amp;&amp; $jobStatus.state == 'FINISHED')
-  #markdownExportFinishedMessage($jobStatus, $jobId)
-#elseif ($jobStatus)
-  #set ($statusURL = $doc.getURL('get', $escapetool.url({'jobId': $jobId, 'outputSyntax': 'plain'})))
-  &lt;div class="markdown-export-status"&gt;
-  #displayJobStatus($jobStatus, 'markdownExport', $statusURL)
-  &lt;form class="markdown-export-cancel" action="$escapetool.xml($doc.getURL('view'))" method="post"&gt;
-    &lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)" /&gt;
-    &lt;input type="hidden" name="action" value="cancel" /&gt;
-    #foreach ($jobIdPart in $jobId)
-      &lt;input type="hidden" name="jobId" value="$escapetool.xml($jobIdPart)" /&gt;
-    #end
-    &lt;button type="submit" class="btn btn-default"&gt;$escapetool.xml($services.localization.render('markdownExport.cancel'))&lt;/button&gt;
-  &lt;/form&gt;
-  &lt;/div&gt;
-#else
-  &lt;p&gt;$escapetool.xml($services.localization.render('markdownExport.description'))&lt;/p&gt;
-#end
-{{/html}}
-{{/velocity}}</content>
+  <content/>
   <object>
     <name>MarkdownExport.WebHome</name>
     <number>0</number>
@@ -259,11 +143,7 @@
       <cache>long</cache>
     </property>
     <property>
-      <code>/* The export can only be canceled until it's finished, when the status shows a message box instead of the progress
-   bar (the progress bar contains a hidden box of its own). */
-.markdown-export-status:has(.job-status &gt; .box) .markdown-export-cancel {
-  display: none;
-}</code>
+      <code/>
     </property>
     <property>
       <contentType>CSS</contentType>
