@@ -25,20 +25,19 @@
 ##
 ## Shows the download of the Markdown file, or why there is none.
 #macro (markdownExportFinishedMessage $status $jobId)
-  #if ($status.error || $status.canceled)
+  #if ($status.error)
+    ## The status records no log (see MarkdownExportJobStatus), so the message names the cause of the failure.
+    #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($status.error))
+    #error($escapetool.xml($services.localization.render('markdownExport.finish.error', [$rootCauseMessage])))
+  #elseif ($status.canceled)
     #jobFinishedMessage($status, 'markdownExport')
   #else
     #set ($downloadURL = $doc.getURL('get', $escapetool.url({'jobId': $jobId, 'download': 'true'})))
     #set ($downloadLabel = $services.localization.render('markdownExport.download'))
     #set ($download = "<a class='btn btn-primary' href='$escapetool.xml($downloadURL)'>$services.icon.renderHTML('download') $escapetool.xml($downloadLabel)</a>")
-    #if ($status.logTail.hasLogLevel('error'))
-      #set ($message = $services.localization.render('markdownExport.finish.warning'))
-      #warning("$escapetool.xml($message) $download")
-      #printStatusLog($status)
-    #else
-      #set ($message = $services.localization.render('markdownExport.finish.success'))
-      #success("$escapetool.xml($message) $download")
-    #end
+    ## The status records no log, so there is no "finished with errors" variant.
+    #set ($message = $services.localization.render('markdownExport.finish.success'))
+    #success("$escapetool.xml($message) $download")
   #end
 #end
 ##

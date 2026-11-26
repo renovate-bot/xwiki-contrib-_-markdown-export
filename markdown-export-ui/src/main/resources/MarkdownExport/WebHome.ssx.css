@@ -22,3 +22,8 @@
 .markdown-export-status:has(.job-status > .box) .markdown-export-cancel {
   display: none;
 }
+
+/* The status of an export records no log, so the log that the job status shows to advanced users is always empty. */
+.markdown-export-status .job-status > dl.xform {
+  display: none;
+}

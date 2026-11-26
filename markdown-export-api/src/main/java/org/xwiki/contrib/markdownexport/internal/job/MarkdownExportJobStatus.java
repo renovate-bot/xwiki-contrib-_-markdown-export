@@ -66,6 +66,29 @@ public class MarkdownExportJobStatus extends DefaultJobStatus<MarkdownExportJobR
     }
 
     /**
+     * Doesn't isolate the log of the export, so that it goes to the server log like the log of a page view.
+     *
+     * @return {@code false}
+     */
+    @Override
+    public boolean isIsolated()
+    {
+        return false;
+    }
+
+    /**
+     * Doesn't record the log of the export: the exported pages log what they log when they are viewed, e.g.
+     * deprecation warnings, tens of thousands of messages for a large export. The status would keep them in memory, and
+     * XWiki's job status display renders all of them in a single request.
+     */
+    @Override
+    public void startListening()
+    {
+        super.startListening();
+        ignoreLogs(true);
+    }
+
+    /**
      * @return the Markdown file, available once the export is finished without errors, or {@code null} if there are
      *         no pages to export
      */
