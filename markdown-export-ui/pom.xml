@@ -77,6 +77,12 @@
               <xpath>/xwikidoc/object[className='XWiki.StyleSheetExtension']/property/code</xpath>
               <content>src/main/resources/MarkdownExport/WebHome.ssx.css</content>
             </transformation>
+            <transformation>
+              <action>INSERT_TEXT</action>
+              <file>MarkdownExport/WebHome.xml</file>
+              <xpath>/xwikidoc/object[className='XWiki.JavaScriptExtension']/property/code</xpath>
+              <content>src/main/resources/MarkdownExport/WebHome.jsx.js</content>
+            </transformation>
           </transformations>
         </configuration>
       </plugin>

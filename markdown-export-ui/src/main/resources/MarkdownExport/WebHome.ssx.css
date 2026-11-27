@@ -17,13 +17,8 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-/* The export can only be canceled until it's finished, when the status shows a message box instead of the progress
-   bar (the progress bar contains a hidden box of its own). */
-.markdown-export-status:has(.job-status > .box) .markdown-export-cancel {
-  display: none;
-}
 
-/* The status of an export records no log, so the log that the job status shows to advanced users is always empty. */
-.markdown-export-status .job-status > dl.xform {
-  display: none;
+/* The modal of the Markdown export (see WebHome.jsx.js). */
+.markdown-export-modal .markdown-export-message {
+  margin: 1em 0 0;
 }

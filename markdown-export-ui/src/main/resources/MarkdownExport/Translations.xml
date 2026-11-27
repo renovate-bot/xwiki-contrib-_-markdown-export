@@ -39,8 +39,13 @@
   <content>markdownExport.hint=Export as a single Markdown (MD) file
 markdownExport.title=Markdown Export
 markdownExport.description=Export pages to a Markdown file from the Export menu of a page.
+markdownExport.modal.close=Close
+markdownExport.inProgress=Exporting the pages...
+markdownExport.waiting=The export is waiting to start. Other exports may have to finish first.
+markdownExport.canceling=Canceling the export...
+markdownExport.cancelFailed=Failed to cancel the export. Try again.
+markdownExport.requestFailed=The request to the server failed. Try again later.
 markdownExport.download=Download the Markdown file
-markdownExport.cancel=Cancel the export
 markdownExport.finish.success=The pages are exported.
 markdownExport.finish.canceled=The export was canceled.
 markdownExport.finish.error=The export failed: {0}
@@ -48,7 +53,8 @@ markdownExport.notFound=This export doesn't exist (anymore).
 markdownExport.noFile=This export has no Markdown file (anymore).
 markdownExport.noPages=None of the selected pages exist or can be viewed.
 markdownExport.failed=Failed to start the export: {0}
-markdownExport.invalidToken=The request can't be verified. Open the Export menu, or reload the export status, and try again.</content>
+markdownExport.invalidRequest=The request is invalid.
+markdownExport.invalidToken=The request can't be verified. Reload the page and try again.</content>
   <object>
     <name>MarkdownExport.Translations</name>
     <number>0</number>

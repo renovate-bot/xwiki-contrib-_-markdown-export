@@ -11,9 +11,9 @@ the export dialog. For an overview see the [README](README.md).
   pages as in view mode and `PageContentConverter` prepares the rendered XDOM for the `markdown/1.2` renderer of the
   CommonMark Markdown Syntax 1.2 extension (`org.xwiki.contrib.markdown:syntax-markdown-commonmark12`).
 - `markdown-export-ui`: the XAR with the space `MarkdownExport` - the export format (UI extension of
-  `org.xwiki.platform.template.exportFormats`), the page `MarkdownExport.WebHome` (code in
-  `WebHome.content.xwiki`) that starts an export and shows its status with XWiki's job UI (`job_macros.vm`), and the
-  translations.
+  `org.xwiki.platform.template.exportFormats`) with its dialog (`WebHome.jsx.js`), which works like the one of the PDF
+  export and uses XWiki's job runner; the service page `MarkdownExport.WebHome` (`WebHome.content.xwiki`), which
+  starts, reports and cancels exports and serves the Markdown file; and the translations.
 
 ## Setup and Development
 
