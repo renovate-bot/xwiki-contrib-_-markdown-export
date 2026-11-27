@@ -22,8 +22,9 @@ Build from the repository root with `xmvn`, as the `xwiki-build` skill describes
 - Full build with all checks: `xmvn clean install -B -ntp -Pquality`
 - Deploy to a development XWiki: install `org.xwiki.contrib.markdownexport:markdown-export-ui` through the Extension
   Manager from the local Maven repository, which the development XWikis use as extension repository. A new build of
-  an already installed version is only picked up after uninstalling it and deleting its folders under
-  `data/extension/repository`. For page-only changes, `deploy-xar.sh` in `markdown-export-ui` is faster.
+  an already installed version is only picked up after uninstalling it, stopping XWiki and deleting its folders
+  under `data/extension/repository`: the Extension Manager reads that repository only at startup. For page-only
+  changes, `deploy-xar.sh` in `markdown-export-ui` is faster.
 
 ## Testing
 
