@@ -36,7 +36,10 @@ import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.syntax.SyntaxType;
 
 /**
- * Writes Markdown constructs that the Markdown renderer doesn't produce itself, as raw Markdown blocks.
+ * Helps to put Markdown constructs that the Markdown renderer doesn't produce itself into the content, such as
+ * reference links, or block quotes that contain other blocks. The Markdown of such a construct is built as text, with
+ * {@link #render(List)} for the content it contains, e.g. the label of a link, and inserted as a raw Markdown block
+ * ({@link #toBlock(String)}), which the renderer writes unchanged.
  *
  * @version $Id$
  * @since 1.0
@@ -52,14 +55,17 @@ public class MarkdownFragments
     private PrintRendererFactory markdownRendererFactory;
 
     /**
-     * @param blocks the blocks to render, which are left where they are
+     * Renders the given blocks as Markdown text, as a separate document: the document events make the renderer write
+     * all of its output, including what it holds back until it knows what follows, e.g. the definitions of
+     * abbreviations, which it writes at the end of the document.
+     *
+     * @param blocks the blocks to render, which are neither modified nor moved
      * @return the blocks as Markdown
      */
     public String render(List<Block> blocks)
     {
         DefaultWikiPrinter printer = new DefaultWikiPrinter();
         PrintRenderer renderer = this.markdownRendererFactory.createRenderer(printer);
-        // The document events make the renderer write everything it holds back.
         renderer.beginDocument(MetaData.EMPTY);
         for (Block block : blocks) {
             block.traverse(renderer);

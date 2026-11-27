@@ -96,8 +96,9 @@ class CodeBlockConverterTest
     }
 
     @Test
-    void keepOutputOfOtherMacros() throws Exception
+    void keepTheRenderedOutputOfOtherMacros() throws Exception
     {
+        // Other macros are already executed: only their output is in the content, and it's kept.
         XDOM xdom = parse("Before");
         xdom.addChild(new MacroMarkerBlock("info", Map.of(), "content",
             List.of(new ParagraphBlock(List.of(new WordBlock("output")))), false));
