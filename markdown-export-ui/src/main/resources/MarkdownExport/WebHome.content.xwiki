@@ -45,6 +45,17 @@
     'canceled': $status.canceled,
     'progress': {'offset': $status.progress.offset}
   })
+  ## The warnings and errors of the export, of which the job status keeps a limited number (see LimitedLogQueue).
+  #set ($exportLog = $status.logTail)
+  #if ($status.state == 'FINISHED' && $exportLog.size() > 0)
+    #set ($json.log = {
+      'errorCount': $exportLog.errorCount,
+      'warningCount': $exportLog.warningCount,
+      'size': $exportLog.size(),
+      'complete': $exportLog.isComplete(),
+      'html': "#printLogs($exportLog false)"
+    })
+  #end
   #if ($status.state == 'FINISHED' && $status.error)
     #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($status.error))
     #set ($json.error = $services.localization.render('markdownExport.finish.error', [$rootCauseMessage]))
@@ -55,6 +66,7 @@
 #end
 ##
 #if ($xcontext.action == 'get')
+  #template('logging_macros.vm')
   #set ($action = "$!request.get('action')")
   #set ($jobId = $request.getParameterValues('jobId'))
   #set ($jobStatus = $NULL)

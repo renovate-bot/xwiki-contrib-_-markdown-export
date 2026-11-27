@@ -40,6 +40,11 @@ public class MarkdownExportJobStatus extends DefaultJobStatus<MarkdownExportJobR
      */
     public static final String TEMPORARY_RESOURCE_MODULE = "markdownexport";
 
+    /**
+     * The maximum number of warnings and errors that the status keeps.
+     */
+    private static final int LOG_LIMIT = 50;
+
     private final TemporaryResourceReference markdownFileReference;
 
     /**
@@ -54,6 +59,10 @@ public class MarkdownExportJobStatus extends DefaultJobStatus<MarkdownExportJobR
         super(jobType, request, null, observationManager, loggerManager);
 
         setCancelable(true);
+        // The exported pages log what they log when they are viewed, e.g. deprecation warnings, which can be tens of
+        // thousands of messages for a large export. XWiki's default log queue would keep all of them in memory, and its
+        // job status display would render all of them in a single request.
+        setLoggerTail(new LimitedLogQueue(LOG_LIMIT));
         if (request.getDocuments().isEmpty()) {
             this.markdownFileReference = null;
         } else {
@@ -66,7 +75,8 @@ public class MarkdownExportJobStatus extends DefaultJobStatus<MarkdownExportJobR
     }
 
     /**
-     * Doesn't isolate the log of the export, so that it goes to the server log like the log of a page view.
+     * Doesn't isolate the log of the export, so that it goes to the server log like the log of a page view, which keeps
+     * all of it, while the status keeps a limited part of it.
      *
      * @return {@code false}
      */
@@ -74,18 +84,6 @@ public class MarkdownExportJobStatus extends DefaultJobStatus<MarkdownExportJobR
     public boolean isIsolated()
     {
         return false;
-    }
-
-    /**
-     * Doesn't record the log of the export: the exported pages log what they log when they are viewed, e.g.
-     * deprecation warnings, tens of thousands of messages for a large export. The status would keep them in memory, and
-     * XWiki's job status display renders all of them in a single request.
-     */
-    @Override
-    public void startListening()
-    {
-        super.startListening();
-        ignoreLogs(true);
     }
 
     /**

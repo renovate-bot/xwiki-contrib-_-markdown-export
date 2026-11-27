@@ -39,6 +39,7 @@ import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 /**
  * Unit tests for {@link MarkdownExportJobStatus}.
@@ -56,7 +57,7 @@ class MarkdownExportJobStatusTest
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     @Test
-    void leaveTheLogOfTheExportToTheServerLog() throws Exception
+    void keepALimitedLogAndLeaveTheWholeLogToTheServerLog() throws Exception
     {
         MarkdownExportJobRequest request = new MarkdownExportJobRequest();
         request.setDocuments(List.of(new DocumentReference("wiki", "Space", "Alice")));
@@ -69,12 +70,19 @@ class MarkdownExportJobStatusTest
 
         status.startListening();
         try {
-            LoggerFactory.getLogger(MarkdownExportJobStatusTest.class).warn("Deprecated usage of a method");
+            for (int i = 0; i < 51; i++) {
+                LoggerFactory.getLogger(MarkdownExportJobStatusTest.class).warn("Deprecated usage of a method");
+            }
         } finally {
             status.stopListening();
         }
 
-        assertEquals(0, status.getLogTail().size());
-        assertEquals("Deprecated usage of a method", this.logCapture.getMessage(0));
+        LimitedLogQueue log = assertInstanceOf(LimitedLogQueue.class, status.getLogTail());
+        assertEquals(50, log.size());
+        assertEquals(51, log.getWarningCount());
+        assertEquals("Deprecated usage of a method", log.getFirstLogEvent().getFormattedMessage());
+        for (int i = 0; i < 51; i++) {
+            assertEquals("Deprecated usage of a method", this.logCapture.getMessage(i));
+        }
     }
 }

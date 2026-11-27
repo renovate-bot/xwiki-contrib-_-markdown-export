@@ -22,3 +22,8 @@
 .markdown-export-modal .markdown-export-message {
   margin: 1em 0 0;
 }
+
+.markdown-export-modal .markdown-export-log .log {
+  max-height: 20em;
+  overflow-y: auto;
+}

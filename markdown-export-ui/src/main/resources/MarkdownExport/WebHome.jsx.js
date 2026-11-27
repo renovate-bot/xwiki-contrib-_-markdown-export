@@ -29,7 +29,10 @@ define('markdown-export-messages', {
     'requestFailed',
     'download',
     'finish.success',
-    'finish.canceled'
+    'finish.problems',
+    'finish.canceled',
+    'log.summary',
+    'log.incomplete'
   ]
 });
 
@@ -75,6 +78,7 @@ require([
                 aria-valuemin="0" aria-valuemax="100"></div>
             </div>
             <div class="markdown-export-message" aria-live="polite"></div>
+            <div class="markdown-export-log"></div>
           </div>
           <div class="modal-footer">
             <a class="btn btn-primary markdown-export-download"></a>
@@ -138,17 +142,34 @@ require([
     }
   };
 
+  // The warnings and errors that the export logged, which the service renders with XWiki's log display, escaped.
+  const showLog = (log) => {
+    const logContainer = modal.find('.markdown-export-log').empty().toggle(!!log);
+    if (log) {
+      logContainer.append($('<p></p>').text(l10n.get('log.summary', log.errorCount.toLocaleString(),
+        log.warningCount.toLocaleString())), log.html);
+      if (!log.complete) {
+        logContainer.append($('<p class="xHint"></p>').text(l10n.get('log.incomplete', log.size)));
+      }
+      // Lets XWiki's log display enhance the messages, e.g. show their stack traces on click.
+      $(document).trigger('xwiki:dom:updated', {elements: logContainer.toArray()});
+    }
+  };
+
   const onFinished = (job, finishedExport) => {
     if (job?.state !== 'FINISHED') {
       // The job runner ends with any response that isn't a status, e.g. the login page once the session has expired.
       showMessage(l10n['requestFailed'], 'error');
-    } else if (job.canceled) {
+      return;
+    }
+    showLog(job.log);
+    if (job.canceled) {
       showMessage(l10n['finish.canceled'], 'warning');
     } else if (job.error) {
       showMessage(job.error, 'error');
     } else {
       showProgress(1);
-      showMessage(l10n['finish.success'], 'success');
+      showMessage(job.log ? l10n['finish.problems'] : l10n['finish.success'], job.log ? 'warning' : 'success');
       modal.find('.markdown-export-download').attr('href', job.downloadURL).show();
       if (!finishedExport.cancelRequested) {
         // The file is sent as an attachment, so the browser downloads it without leaving the page.
@@ -165,6 +186,7 @@ require([
   const exportPages = (serviceURL, selection, icon) => {
     modal.find('.modal-title-icon').empty().append(icon);
     modal.find('.markdown-export-download').hide();
+    showLog(null);
     modal.find('.modal-footer .btn-default').text(coreL10n['cancel']);
     showProgress(0);
     showMessage(l10n['inProgress'], 'info');
