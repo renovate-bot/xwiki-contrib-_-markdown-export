@@ -22,8 +22,13 @@ package org.xwiki.contrib.markdownexport.internal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.inject.Named;
+import jakarta.inject.Provider;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.Mock;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.AttachmentReference;
@@ -58,15 +63,28 @@ import org.xwiki.rendering.renderer.BlockRenderer;
 import org.xwiki.rendering.renderer.printer.DefaultWikiPrinter;
 import org.xwiki.rendering.renderer.printer.WikiPrinter;
 import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
+import org.xwiki.resource.ResourceReferenceResolver;
+import org.xwiki.resource.ResourceTypeResolver;
+import org.xwiki.resource.entity.EntityResourceAction;
+import org.xwiki.resource.entity.EntityResourceReference;
+import org.xwiki.test.LogLevel;
 import org.xwiki.test.annotation.AllComponents;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
+import org.xwiki.url.ExtendedURL;
+import org.xwiki.url.internal.standard.StandardExtendedURLResourceReferenceResolver;
+import org.xwiki.url.internal.standard.StandardExtendedURLResourceTypeResolver;
 
+import com.xpn.xwiki.XWiki;
+import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.DefaultDocumentAccessBridge;
+import com.xpn.xwiki.internal.XWikiContextProvider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -82,7 +100,10 @@ import static org.mockito.Mockito.when;
     DefaultResourceReferenceEntityReferenceResolver.class,
     DefaultDocumentAccessBridge.class,
     XWikiLinkLabelGenerator.class,
-    DefaultLinkLabelGenerator.class
+    DefaultLinkLabelGenerator.class,
+    XWikiContextProvider.class,
+    StandardExtendedURLResourceTypeResolver.class,
+    StandardExtendedURLResourceReferenceResolver.class
 })
 class LinkConverterTest
 {
@@ -96,6 +117,8 @@ class LinkConverterTest
 
     private static final String DOWNLOAD_URL = "https://www.example.org/xwiki/bin/download/Target/Page/";
 
+    private static final DocumentReference OTHER_DOCUMENT = new DocumentReference("wiki", "Other", "Page");
+
     @InjectComponentManager
     private MockitoComponentManager componentManager;
 
@@ -108,10 +131,36 @@ class LinkConverterTest
     @MockComponent
     private LinkLabelGenerator linkLabelGenerator;
 
+    @MockComponent
+    private Provider<XWikiContext> xcontextProvider;
+
+    @MockComponent
+    @Named("standard")
+    private ResourceTypeResolver<ExtendedURL> urlTypeResolver;
+
+    @MockComponent
+    @Named("standard")
+    private ResourceReferenceResolver<ExtendedURL> urlReferenceResolver;
+
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
+
+    @Mock
+    private XWikiContext xcontext;
+
+    @Mock
+    private XWiki xwiki;
+
     @BeforeEach
     void beforeEach()
     {
         when(this.documentAccessBridge.getDocumentReference(TARGET_DOCUMENT)).thenReturn(TARGET_DOCUMENT);
+        // Relative URLs are relative to the URL of the exported page.
+        when(this.documentAccessBridge.getDocumentURL(EXPORTED_DOCUMENT, "view", null, null, true))
+            .thenReturn("https://www.example.org/xwiki/bin/view/Exported/Page");
+        when(this.xcontextProvider.get()).thenReturn(this.xcontext);
+        when(this.xcontext.getWiki()).thenReturn(this.xwiki);
+        when(this.xwiki.getWebAppPath(this.xcontext)).thenReturn("xwiki/");
     }
 
     @Test
@@ -264,9 +313,62 @@ class LinkConverterTest
     }
 
     @Test
+    void convertPathLinksAndImages() throws Exception
+    {
+        // E.g. the link to a user profile with the avatar of the user, in the HTML that a macro produces.
+        XDOM xdom = withBase(link("details", new ResourceReference("/xwiki/bin/view/Target/Page#HDetails",
+            ResourceType.PATH)), new SpaceBlock(),
+            link("other", new ResourceReference("/xwiki/bin/view/Other/Page", ResourceType.PATH)), new SpaceBlock(),
+            new ImageBlock(new ResourceReference("/xwiki/bin/download/XWiki/Alice/avatar.png", ResourceType.PATH),
+                false, Map.of("alt", "Alice")));
+        displayPage(List.of("bin", "view", "Target", "Page"), TARGET_DOCUMENT, "HDetails");
+        displayPage(List.of("bin", "view", "Other", "Page"), OTHER_DOCUMENT, null);
+        InternalLinks internalLinks = new InternalLinks(List.of(EXPORTED_DOCUMENT, TARGET_DOCUMENT));
+
+        convert(xdom, internalLinks);
+
+        assertEquals("[details][export-link-1] [other](https://www.example.org/xwiki/bin/view/Other/Page) "
+            + "![Alice](https://www.example.org/xwiki/bin/download/XWiki/Alice/avatar.png)", toMarkdown(xdom));
+        internalLinks.addHeading(TARGET_DOCUMENT, "HDetails", "Details");
+        assertEquals("\n\n[export-link-1]: #details", printDefinitions(internalLinks));
+    }
+
+    @Test
+    void convertURLLinksToExportedPage() throws Exception
+    {
+        XDOM xdom = withBase(link("page", new ResourceReference(TARGET_URL, ResourceType.URL)), new SpaceBlock(),
+            new LinkBlock(List.of(), new ResourceReference(TARGET_URL, ResourceType.URL), true));
+        displayPage(List.of("bin", "view", "Target", "Page"), TARGET_DOCUMENT, null);
+        InternalLinks internalLinks = new InternalLinks(List.of(EXPORTED_DOCUMENT, TARGET_DOCUMENT));
+
+        convert(xdom, internalLinks);
+
+        // A URL without label is displayed as the URL.
+        assertEquals("[page][export-link-1] [" + TARGET_URL + "][export-link-1]", toMarkdown(xdom));
+        internalLinks.addPageTitle(TARGET_DOCUMENT, "Target");
+        assertEquals("\n\n[export-link-1]: #target", printDefinitions(internalLinks));
+    }
+
+    @Test
+    void keepPathLinkThatCannotBeResolved() throws Exception
+    {
+        XDOM xdom = withBase(link("label", new ResourceReference("unknown://x", ResourceType.PATH)));
+        List<ResourceReference> references = getLinkReferences(xdom);
+
+        convert(xdom);
+
+        assertEquals(references, getLinkReferences(xdom));
+        assertEquals("Failed to resolve the URL [unknown://x] of page [wiki:Exported.Page]. "
+            + "Root cause: [MalformedURLException: unknown protocol: unknown]", this.logCapture.getMessage(0));
+    }
+
+    @Test
     void keepExternalAndUnresolvedReferences() throws Exception
     {
+        displayPage(List.of("bin", "view", "Other", "Page"), OTHER_DOCUMENT, null);
         XDOM xdom = withBase(link("", new ResourceReference("https://www.xwiki.org", ResourceType.URL)),
+            new SpaceBlock(), link("other", new ResourceReference("https://www.example.org/xwiki/bin/view/Other/Page",
+                ResourceType.URL)),
             new SpaceBlock(), link("mail", new ResourceReference("john@example.org", ResourceType.MAILTO)),
             new SpaceBlock(), link("label", new ResourceReference("wikipedia:XWiki", ResourceType.INTERWIKI)));
 
@@ -293,6 +395,14 @@ class LinkConverterTest
         XDOM xdom = new XDOM(List.of(new ParagraphBlock(List.of(inlineBlocks))));
         xdom.getMetaData().addMetaData(MetaData.BASE, BASE);
         return xdom;
+    }
+
+    private void displayPage(List<String> urlSegments, DocumentReference document, String anchor) throws Exception
+    {
+        when(this.urlTypeResolver.resolve(any(), any())).thenReturn(EntityResourceReference.TYPE);
+        when(this.urlReferenceResolver.resolve(argThat(url -> url != null && urlSegments.equals(url.getSegments())),
+            eq(EntityResourceReference.TYPE), any()))
+            .thenReturn(new EntityResourceReference(document, EntityResourceAction.VIEW, anchor));
     }
 
     private void resolve(String reference, String base, EntityType entityType, EntityReference result)

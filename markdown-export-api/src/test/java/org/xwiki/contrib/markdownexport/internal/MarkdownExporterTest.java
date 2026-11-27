@@ -55,6 +55,8 @@ import org.xwiki.rendering.listener.reference.ResourceReference;
 import org.xwiki.rendering.parser.Parser;
 import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.resource.ResourceReferenceResolver;
+import org.xwiki.resource.ResourceTypeResolver;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.annotation.AllComponents;
@@ -62,6 +64,9 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
+import org.xwiki.url.ExtendedURL;
+import org.xwiki.url.internal.standard.StandardExtendedURLResourceReferenceResolver;
+import org.xwiki.url.internal.standard.StandardExtendedURLResourceTypeResolver;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -95,7 +100,9 @@ import static org.mockito.Mockito.when;
     XWikiContextProvider.class,
     ConfiguredDocumentDisplayer.class,
     DefaultContextualLocalizationManager.class,
-    DefaultJobProgressManager.class
+    DefaultJobProgressManager.class,
+    StandardExtendedURLResourceTypeResolver.class,
+    StandardExtendedURLResourceReferenceResolver.class
 })
 class MarkdownExporterTest
 {
@@ -127,6 +134,15 @@ class MarkdownExporterTest
 
     @MockComponent
     private ContextualLocalizationManager localization;
+
+    // The URL resolution of the wiki, which needs the configuration of a wiki, and which the tests don't use.
+    @MockComponent
+    @Named("standard")
+    private ResourceTypeResolver<ExtendedURL> urlTypeResolver;
+
+    @MockComponent
+    @Named("standard")
+    private ResourceReferenceResolver<ExtendedURL> urlReferenceResolver;
 
     @MockComponent
     private JobProgressManager progressManager;

@@ -73,7 +73,8 @@ The user documentation is the [README](README.md) until the extension page on ex
 - It uses internal XWiki classes, which have no compatibility guarantee: `DocumentSelectionResolver` and
   `XWikiContextContextStore` (oldcore), `NavigationTreeDocumentReferenceComparator`
   (`xwiki-platform-export-pdf-default`), `DocumentDisplayer` (`xwiki-platform-display-api`) and
-  `SafeCancelableJobStatus` (`xwiki-commons-job-default`).
+  `SafeCancelableJobStatus` (`xwiki-commons-job-default`), and the `standard` URL resolvers of
+  `xwiki-platform-url-scheme-standard`, by their component hint.
   Check them when raising the minimal XWiki version.
 - Only the user who started an export may get its status and file, since the pages are rendered as this user. Use
   `$services.markdownExport.getJobStatus`, never `$services.job.getJobStatus`, and serve the file through

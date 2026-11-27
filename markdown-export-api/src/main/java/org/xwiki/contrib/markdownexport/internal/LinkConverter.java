@@ -27,6 +27,7 @@ import jakarta.inject.Singleton;
 
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.contrib.markdownexport.internal.WikiURLResolver.PageURL;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
@@ -49,10 +50,11 @@ import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
 
 /**
- * Replaces the references to wiki pages and attachments in links and images, since Markdown has no syntax for wiki
- * references. Links to exported pages point to their headings in the export (see {@link InternalLinks}); the other
- * references become absolute URLs, so that they keep working outside the wiki. Other references, such as URLs, are
- * kept.
+ * Replaces the references to wiki pages and attachments and the relative URLs in links and images, since Markdown has
+ * no syntax for wiki references, and the Markdown file has no URL that relative URLs could be relative to. Links to
+ * exported pages, whether they are wiki references or URLs, point to their headings in the export (see
+ * {@link InternalLinks}); the other references become absolute URLs, so that they keep working outside the wiki. Other
+ * references, such as URLs of other servers, are kept.
  *
  * @version $Id$
  * @since 1.0
@@ -66,6 +68,8 @@ public class LinkConverter
 
     private static final Set<ResourceType> ATTACHMENT_TYPES =
         Set.of(ResourceType.ATTACHMENT, ResourceType.PAGE_ATTACHMENT);
+
+    private static final Set<ResourceType> URL_TYPES = Set.of(ResourceType.URL, ResourceType.PATH);
 
     @Inject
     private EntityReferenceResolver<ResourceReference> resourceReferenceResolver;
@@ -82,10 +86,13 @@ public class LinkConverter
     @Inject
     private MarkdownFragments markdownFragments;
 
+    @Inject
+    private WikiURLResolver urlResolver;
+
     /**
      * @param content the rendered content of a page, modified in place
      * @param documentReference the page, used to resolve relative references in content that doesn't specify its
-     *            base reference through {@link MetaData#BASE}
+     *            base reference through {@link MetaData#BASE}, and relative URLs
      * @param internalLinks the pages of the export and the links to them
      */
     public void convert(Block content, DocumentReference documentReference, InternalLinks internalLinks)
@@ -96,10 +103,15 @@ public class LinkConverter
         for (ImageBlock image : content.<ImageBlock>getBlocks(new ClassBlockMatcher(ImageBlock.class),
             Block.Axes.DESCENDANT)) {
             ResourceReference reference = withBase(image.getReference(), getBase(image, defaultBase));
+            String url = null;
             if (ATTACHMENT_TYPES.contains(reference.getType())) {
-                image.getParent().replaceChild(new ImageBlock(
-                    new ResourceReference(getAttachmentURL(reference), ResourceType.URL), image.isFreeStandingURI(),
-                    image.getId(), image.getParameters()), image);
+                url = getAttachmentURL(reference);
+            } else if (ResourceType.PATH.equals(reference.getType())) {
+                url = this.urlResolver.getAbsoluteURL(reference.getReference(), documentReference);
+            }
+            if (url != null) {
+                image.getParent().replaceChild(new ImageBlock(new ResourceReference(url, ResourceType.URL),
+                    image.isFreeStandingURI(), image.getId(), image.getParameters()), image);
             }
         }
 
@@ -113,6 +125,8 @@ public class LinkConverter
                 replacement = new LinkBlock(link.getChildren(),
                     new ResourceReference(getAttachmentURL(reference), ResourceType.URL), link.isFreeStandingURI(),
                     link.getParameters());
+            } else if (URL_TYPES.contains(reference.getType())) {
+                replacement = convertURLLink(link, reference, documentReference, internalLinks);
             }
             if (replacement != null) {
                 link.getParent().replaceChild(replacement, link);
@@ -137,16 +151,53 @@ public class LinkConverter
         }
 
         if (internalLinks.isExported(target)) {
-            String markdownLabel = this.markdownFragments.render(label);
-            if (link.getFirstBlock(new ClassBlockMatcher(TableCellBlock.class), Block.Axes.ANCESTOR) != null) {
-                // Pipes would end the table cell.
-                markdownLabel = markdownLabel.replace("|", "\\|");
-            }
-            return this.markdownFragments.toBlock(String.format("[%s][%s]", markdownLabel,
-                internalLinks.getReference(target, anchor, url)));
+            return toInternalLink(link, label, target, anchor, url, internalLinks);
         }
         return new LinkBlock(label, new ResourceReference(url, ResourceType.URL), link.isFreeStandingURI(),
             link.getParameters());
+    }
+
+    /**
+     * @return a link to the heading of the exported page that the URL displays, an absolute URL if the URL is a
+     *         relative one, or {@code null} to keep the link
+     */
+    private Block convertURLLink(LinkBlock link, ResourceReference reference, DocumentReference documentReference,
+        InternalLinks internalLinks)
+    {
+        boolean isPath = ResourceType.PATH.equals(reference.getType());
+        String url = isPath ? this.urlResolver.getAbsoluteURL(reference.getReference(), documentReference)
+            : reference.getReference();
+        if (url == null) {
+            return null;
+        }
+
+        PageURL pageURL = this.urlResolver.getPageURL(url, documentReference);
+        Block replacement = null;
+        if (pageURL != null && internalLinks.isExported(pageURL.document())) {
+            // A URL without label is displayed as the URL.
+            List<Block> label = link.getChildren().isEmpty() ? List.of(new WordBlock(url)) : link.getChildren();
+            replacement = toInternalLink(link, label, pageURL.document(), pageURL.anchor(), url, internalLinks);
+        } else if (isPath) {
+            replacement = new LinkBlock(link.getChildren(), new ResourceReference(url, ResourceType.URL),
+                link.isFreeStandingURI(), link.getParameters());
+        }
+        return replacement;
+    }
+
+    /**
+     * @param url the URL of the target, which the link points to if the target has no heading in the export
+     * @return a link to the heading of the exported page, or to its heading with the given anchor
+     */
+    private Block toInternalLink(LinkBlock link, List<Block> label, DocumentReference target, String anchor, String url,
+        InternalLinks internalLinks)
+    {
+        String markdownLabel = this.markdownFragments.render(label);
+        if (link.getFirstBlock(new ClassBlockMatcher(TableCellBlock.class), Block.Axes.ANCESTOR) != null) {
+            // Pipes would end the table cell.
+            markdownLabel = markdownLabel.replace("|", "\\|");
+        }
+        return this.markdownFragments.toBlock(
+            String.format("[%s][%s]", markdownLabel, internalLinks.getReference(target, anchor, url)));
     }
 
     private String getAttachmentURL(ResourceReference reference)

@@ -22,6 +22,7 @@ package org.xwiki.contrib.markdownexport.internal;
 import java.io.StringReader;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -33,9 +34,13 @@ import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.block.Block;
+import org.xwiki.rendering.block.ImageBlock;
+import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.MacroMarkerBlock;
 import org.xwiki.rendering.block.RawBlock;
 import org.xwiki.rendering.block.match.ClassBlockMatcher;
+import org.xwiki.rendering.listener.reference.ResourceReference;
+import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.parser.ParseException;
 import org.xwiki.rendering.parser.Parser;
 import org.xwiki.rendering.syntax.SyntaxType;
@@ -55,6 +60,12 @@ public class HTMLConverter
 {
     private static final Set<SyntaxType> HTML_TYPES =
         Set.of(SyntaxType.HTML, SyntaxType.XHTML, SyntaxType.ANNOTATED_HTML, SyntaxType.ANNOTATED_XHTML);
+
+    /**
+     * The scheme of an absolute URL (RFC 3986). The HTML parser recognizes URLs in links only by "scheme://", so that
+     * e.g. {@code tel:} links become paths.
+     */
+    private static final Pattern URL_SCHEME = Pattern.compile("[a-zA-Z][a-zA-Z0-9+.\\-]*:");
 
     private final ParserUtils parserUtils = new ParserUtils();
 
@@ -81,6 +92,7 @@ public class HTMLConverter
                         this.parserUtils.removeTopLevelParagraph(blocks);
                     }
                     rawBlock.getParent().replaceChild(blocks, rawBlock);
+                    blocks.forEach(HTMLConverter::convertReferences);
                 } catch (ParseException e) {
                     this.logger.warn("Failed to convert HTML of page [{}] to Markdown, keeping it as HTML: [{}]. "
                         + "Root cause: [{}]", documentReference, StringUtils.abbreviate(rawBlock.getRawContent(), 100),
@@ -88,6 +100,39 @@ public class HTMLConverter
                 }
             }
         }
+    }
+
+    /**
+     * Types the sources of the parsed images and the targets of the parsed links as what they are in HTML: absolute
+     * URLs, or paths relative to the URL of the page. The HTML parser takes the source of an image for a wiki image
+     * reference, e.g. {@code /xwiki/bin/download/XWiki/Alice/avatar.png} for an attachment of the exported page, and
+     * a link to a URL without "//" after its scheme, e.g. {@code tel:}, for a path.
+     */
+    private static void convertReferences(Block block)
+    {
+        for (ImageBlock image : block.<ImageBlock>getBlocks(new ClassBlockMatcher(ImageBlock.class),
+            Block.Axes.DESCENDANT_OR_SELF)) {
+            if (!image.getReference().isTyped()) {
+                image.getParent().replaceChild(new ImageBlock(toURLReference(image.getReference()),
+                    image.isFreeStandingURI(), image.getId(), image.getParameters()), image);
+            }
+        }
+        for (LinkBlock link : block.<LinkBlock>getBlocks(new ClassBlockMatcher(LinkBlock.class),
+            Block.Axes.DESCENDANT_OR_SELF)) {
+            if (ResourceType.PATH.equals(link.getReference().getType())) {
+                link.getParent().replaceChild(new LinkBlock(link.getChildren(), toURLReference(link.getReference()),
+                    link.isFreeStandingURI(), link.getParameters()), link);
+            }
+        }
+    }
+
+    private static ResourceReference toURLReference(ResourceReference reference)
+    {
+        String url = reference.getReference();
+        ResourceReference urlReference =
+            new ResourceReference(url, URL_SCHEME.matcher(url).lookingAt() ? ResourceType.URL : ResourceType.PATH);
+        urlReference.setParameters(reference.getParameters());
+        return urlReference;
     }
 
     /**

@@ -29,12 +29,15 @@ import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.configuration.internal.MemoryConfigurationSource;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.block.Block;
+import org.xwiki.rendering.block.ImageBlock;
+import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.MacroMarkerBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.RawBlock;
 import org.xwiki.rendering.block.SpaceBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.block.XDOM;
+import org.xwiki.rendering.block.match.ClassBlockMatcher;
 import org.xwiki.rendering.parser.ParseException;
 import org.xwiki.rendering.parser.Parser;
 import org.xwiki.rendering.renderer.BlockRenderer;
@@ -110,6 +113,38 @@ class HTMLConverterTest
         convert(xdom);
 
         assertEquals("Before after", toMarkdown(xdom));
+    }
+
+    @Test
+    void convertImageSourcesToURLs() throws Exception
+    {
+        // The source of an image is a URL, e.g. the avatar of a user, never a reference to an attachment of the page.
+        XDOM xdom = new XDOM(List.of(html("<a href=\"/xwiki/bin/view/XWiki/Alice\"><img "
+            + "src=\"/xwiki/bin/download/XWiki/Alice/avatar.png?width=120\" alt=\"Alice\"/>Alice</a> "
+            + "<img src=\"https://www.example.org/logo.png\" alt=\"Logo\"/>", true)));
+
+        convert(xdom);
+
+        assertEquals(List.of("path:/xwiki/bin/download/XWiki/Alice/avatar.png?width=120",
+            "url:https://www.example.org/logo.png"),
+            xdom.<ImageBlock>getBlocks(new ClassBlockMatcher(ImageBlock.class), Block.Axes.DESCENDANT).stream()
+                .map(image -> image.getReference().getType().getScheme() + ':' + image.getReference().getReference())
+                .toList());
+    }
+
+    @Test
+    void convertLinkTargetsWithSchemeToURLs() throws Exception
+    {
+        // The HTML parser recognizes URLs in links by "scheme://" only.
+        XDOM xdom = new XDOM(List.of(html("<a href=\"tel:+49123\">call</a> <a href=\"/xwiki/bin/view/Main/\">home</a>",
+            true)));
+
+        convert(xdom);
+
+        assertEquals(List.of("url:tel:+49123", "path:/xwiki/bin/view/Main/"),
+            xdom.<LinkBlock>getBlocks(new ClassBlockMatcher(LinkBlock.class), Block.Axes.DESCENDANT).stream()
+                .map(link -> link.getReference().getType().getScheme() + ':' + link.getReference().getReference())
+                .toList());
     }
 
     @Test
