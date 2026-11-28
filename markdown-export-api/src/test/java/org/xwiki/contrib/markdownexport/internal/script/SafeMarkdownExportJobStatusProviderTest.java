@@ -63,6 +63,13 @@ class SafeMarkdownExportJobStatusProviderTest
 
     private static final DocumentReference DAVE = new DocumentReference("wiki", "XWiki", "Dave");
 
+    /**
+     * The author of the script that started the export.
+     */
+    private static final DocumentReference ERIN = new DocumentReference("wiki", "XWiki", "Erin");
+
+    private static final DocumentReference MALLORY = new DocumentReference("wiki", "XWiki", "Mallory");
+
     @InjectMockComponents
     private SafeMarkdownExportJobStatusProvider provider;
 
@@ -81,11 +88,13 @@ class SafeMarkdownExportJobStatusProviderTest
     {
         this.request.setId("markdownexport", "42");
         this.request.setUserReference(CAROL);
+        this.request.setAuthorReference(ERIN);
         this.request.setDocuments(List.of(ALICE));
         this.request.setFileName("Alice.md");
         this.request.setContext(new HashMap<>());
         this.status = new MarkdownExportJobStatus("markdownexport", this.request, mock(ObservationManager.class),
             mock(LoggerManager.class));
+        when(this.documentAccessBridge.getCurrentAuthorReference()).thenReturn(ERIN);
     }
 
     @Test
@@ -129,6 +138,31 @@ class SafeMarkdownExportJobStatusProviderTest
         assertTrue(safeStatus.getLog().isEmpty());
         assertTrue(safeStatus.getLog(LogLevel.ERROR).isEmpty());
         assertNull(safeStatus.getError());
+    }
+
+    @Test
+    void hideTheExportFromScriptsOfOtherAuthors()
+    {
+        // A script of another author, viewed by the user who started the export, must not get its details.
+        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
+        when(this.documentAccessBridge.getCurrentAuthorReference()).thenReturn(MALLORY);
+        this.status.setError(new Exception("failure"));
+
+        SafeMarkdownExportJobStatus safeStatus = safe();
+
+        assertNull(safeStatus.getFileName());
+        assertNull(safeStatus.getError());
+    }
+
+    @Test
+    void preventScriptsOfOtherAuthorsFromCancelingTheExport()
+    {
+        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
+        when(this.documentAccessBridge.getCurrentAuthorReference()).thenReturn(MALLORY);
+
+        safe().cancel();
+
+        assertFalse(this.status.isCanceled());
     }
 
     @Test

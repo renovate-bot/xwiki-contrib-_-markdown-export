@@ -30,7 +30,7 @@ import org.xwiki.logging.event.LogEvent;
  * java.util.Queue} such as {@code add}, which change the log without counting.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 public class LimitedLogQueue extends LogQueue
 {

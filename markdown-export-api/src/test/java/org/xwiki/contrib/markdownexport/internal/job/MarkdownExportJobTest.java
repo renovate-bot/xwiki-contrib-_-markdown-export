@@ -36,6 +36,8 @@ import org.xwiki.job.JobGroupPath;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.resource.temporary.TemporaryResourceReference;
 import org.xwiki.resource.temporary.TemporaryResourceStore;
+import org.xwiki.security.authorization.AuthorizationManager;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.test.junit5.XWikiTempDir;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -70,6 +72,10 @@ class MarkdownExportJobTest
 
     private static final DocumentReference BOB = new DocumentReference("wiki", "Space", "Bob");
 
+    private static final DocumentReference CAROL = new DocumentReference("wiki", "XWiki", "Carol");
+
+    private static final DocumentReference DAVE = new DocumentReference("wiki", "XWiki", "Dave");
+
     @InjectMockComponents
     private MarkdownExportJob job;
 
@@ -78,6 +84,9 @@ class MarkdownExportJobTest
 
     @MockComponent
     private TemporaryResourceStore temporaryResourceStore;
+
+    @MockComponent
+    private AuthorizationManager authorization;
 
     @XWikiTempDir
     private File temporaryDirectory;
@@ -97,6 +106,7 @@ class MarkdownExportJobTest
         this.markdownFile = new File(this.temporaryDirectory, "markdownexport/export.md");
         when(this.temporaryResourceStore.getTemporaryFile(any(TemporaryResourceReference.class)))
             .thenReturn(this.markdownFile);
+        when(this.authorization.hasAccess(eq(Right.VIEW), any(), any(DocumentReference.class))).thenReturn(true);
     }
 
     @Test
@@ -113,6 +123,35 @@ class MarkdownExportJobTest
         TemporaryResourceReference markdownFileReference = this.job.getStatus().getMarkdownFileReference();
         verify(this.temporaryResourceStore).getTemporaryFile(markdownFileReference);
         assertEquals("# Alice", Files.readString(this.markdownFile.toPath()));
+    }
+
+    @Test
+    void exportThePagesTheUserAndTheAuthorCanView() throws Exception
+    {
+        this.request.setDocuments(List.of(ALICE, BOB, new DocumentReference("wiki", "Space", "Eve")));
+        this.request.setCheckRights(true);
+        this.request.setUserReference(CAROL);
+        this.request.setAuthorReference(DAVE);
+        when(this.authorization.hasAccess(Right.VIEW, CAROL, ALICE)).thenReturn(false);
+        when(this.authorization.hasAccess(Right.VIEW, DAVE, BOB)).thenReturn(false);
+
+        this.job.initialize(this.request);
+        this.job.runInternal();
+
+        verify(this.exporter).export(eq(List.of(new DocumentReference("wiki", "Space", "Eve"))), any(), any());
+    }
+
+    @Test
+    void exportAllPagesWithoutCheckingRights() throws Exception
+    {
+        this.request.setCheckRights(false);
+        this.request.setCheckAuthorRights(false);
+        when(this.authorization.hasAccess(eq(Right.VIEW), any(), any(DocumentReference.class))).thenReturn(false);
+
+        this.job.initialize(this.request);
+        this.job.runInternal();
+
+        verify(this.exporter).export(eq(List.of(ALICE, BOB)), any(), any());
     }
 
     @Test

@@ -29,7 +29,7 @@ import org.xwiki.model.reference.DocumentReference;
  * The request of a Markdown export: the pages to export, in their order in the export, and the name of the file.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 public class MarkdownExportJobRequest extends AbstractCheckRightsRequest
 {
@@ -57,11 +57,14 @@ public class MarkdownExportJobRequest extends AbstractCheckRightsRequest
 
     /**
      * @param user a user, {@code null} for guests
-     * @return {@code true} if the given user started the export; all guests count as the same user
+     * @param author the author of the script that asks, which has to be the author of the script that started the
+     *            export, so that the scripts of other authors that the user views don't get the export
+     * @return {@code true} if the given user, through a script of the given author, started the export; all guests
+     *         count as the same user
      */
-    public boolean isStartedBy(DocumentReference user)
+    public boolean isStartedBy(DocumentReference user, DocumentReference author)
     {
-        return Objects.equals(getUserReference(), user);
+        return Objects.equals(getUserReference(), user) && Objects.equals(getAuthorReference(), author);
     }
 
     /**

@@ -27,42 +27,43 @@
 ## Statuses and errors are JSON objects, errors with an HTTP error status; the errors of the download are plain text.
 ## Only the user who started an export gets its status and its file. All guests count as the same user, and share the
 ## same CSRF token, but they only export what guests can view anyway.
-#macro (markdownExportError $httpStatus $messageKey $messageParameters)
+#macro (_markdownExportError $httpStatus $messageKey $messageParameters)
   #set ($discard = $response.setStatus($httpStatus))
-  #set ($message = $services.localization.render($messageKey, $messageParameters))
+  #set ($macro.message = $services.localization.render($messageKey, $messageParameters))
   #if ($request.get('download') == 'true')
     ## The browser displays the error of a download, since it requested the file itself.
-    #rawResponse($message, 'text/plain')
+    #rawResponse($macro.message, 'text/plain')
   #else
-    #jsonResponse({'error': $message})
+    #jsonResponse({'error': $macro.message})
   #end
 #end
 ##
-#macro (markdownExportStatus $status)
-  #set ($json = {
+#macro (_markdownExportStatus $status)
+  #set ($macro.json = {
     'id': $status.request.id,
     'state': $status.state,
     'canceled': $status.canceled,
     'progress': {'offset': $status.progress.offset}
   })
   ## The warnings and errors of the export, of which the job status keeps a limited number (see LimitedLogQueue).
-  #set ($exportLog = $status.logTail)
-  #if ($status.state == 'FINISHED' && $exportLog.size() > 0)
-    #set ($json.log = {
-      'errorCount': $exportLog.errorCount,
-      'warningCount': $exportLog.warningCount,
-      'size': $exportLog.size(),
-      'complete': $exportLog.isComplete(),
-      'html': "#printLogs($exportLog false)"
+  #set ($macro.exportLog = $status.logTail)
+  #if ($status.state == 'FINISHED' && $macro.exportLog.size() > 0)
+    #set ($macro.json.log = {
+      'errorCount': $macro.exportLog.errorCount,
+      'warningCount': $macro.exportLog.warningCount,
+      'size': $macro.exportLog.size(),
+      'complete': $macro.exportLog.isComplete(),
+      'html': "#printLogs($macro.exportLog false)"
     })
   #end
   #if ($status.state == 'FINISHED' && $status.error)
-    #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($status.error))
-    #set ($json.error = $services.localization.render('markdownExport.finish.error', [$rootCauseMessage]))
+    #set ($macro.rootCauseMessage = $exceptiontool.getRootCauseMessage($status.error))
+    #set ($macro.json.error = $services.localization.render('markdownExport.finish.error', [$macro.rootCauseMessage]))
   #elseif ($status.state == 'FINISHED' && !$status.canceled)
-    #set ($json.downloadURL = $doc.getURL('get', $escapetool.url({'jobId': $status.request.id, 'download': 'true'})))
+    #set ($macro.downloadQuery = $escapetool.url({'jobId': $status.request.id, 'download': 'true'}))
+    #set ($macro.json.downloadURL = $doc.getURL('get', $macro.downloadQuery))
   #end
-  #jsonResponse($json)
+  #jsonResponse($macro.json)
 #end
 ##
 #if ($xcontext.action == 'get')
@@ -75,11 +76,11 @@
   #end
   #if ($action != '' && $request.getMethod() != 'POST')
     #set ($discard = $response.setHeader('Allow', 'POST'))
-    #markdownExportError(405, 'markdownExport.invalidRequest', [])
+    #_markdownExportError(405, 'markdownExport.invalidRequest', [])
   #elseif ($action != '' && $action != 'export' && $action != 'cancel')
-    #markdownExportError(400, 'markdownExport.invalidRequest', [])
+    #_markdownExportError(400, 'markdownExport.invalidRequest', [])
   #elseif ($action != '' && !$services.csrf.isTokenValid("$!request.get('form_token')"))
-    #markdownExportError(403, 'markdownExport.invalidToken', [])
+    #_markdownExportError(403, 'markdownExport.invalidToken', [])
   #elseif ($action == 'export')
     #set ($documents = $services.markdownExport.getSelectedDocuments())
     #set ($newJobId = $NULL)
@@ -87,18 +88,18 @@
       #set ($newJobId = $services.markdownExport.startExport($documents))
     #end
     #if ($newJobId)
-      #markdownExportStatus($services.markdownExport.getJobStatus($newJobId))
+      #_markdownExportStatus($services.markdownExport.getJobStatus($newJobId))
     #elseif ($documents && $documents.isEmpty())
-      #markdownExportError(404, 'markdownExport.noPages', [])
+      #_markdownExportError(404, 'markdownExport.noPages', [])
     #else
       #set ($rootCauseMessage = $exceptiontool.getRootCauseMessage($services.markdownExport.lastError))
-      #markdownExportError(500, 'markdownExport.failed', [$rootCauseMessage])
+      #_markdownExportError(500, 'markdownExport.failed', [$rootCauseMessage])
     #end
   #elseif (!$jobStatus)
-    #markdownExportError(404, 'markdownExport.notFound', [])
+    #_markdownExportError(404, 'markdownExport.notFound', [])
   #elseif ($action == 'cancel')
     #set ($discard = $jobStatus.cancel())
-    #markdownExportStatus($jobStatus)
+    #_markdownExportStatus($jobStatus)
   #elseif ($request.get('download') == 'true')
     ## See writeMarkdownFile for the fixed content type.
     #set ($discard = $response.setContentType('text/markdown; charset=UTF-8'))
@@ -111,10 +112,10 @@
       #set ($discard = $xcontext.setFinished(true))
     #else
       #set ($discard = $response.reset())
-      #markdownExportError(404, 'markdownExport.noFile', [])
+      #_markdownExportError(404, 'markdownExport.noFile', [])
     #end
   #else
-    #markdownExportStatus($jobStatus)
+    #_markdownExportStatus($jobStatus)
   #end
 #end
 {{/velocity}}

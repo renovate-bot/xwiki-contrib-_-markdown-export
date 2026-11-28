@@ -34,11 +34,11 @@ import org.xwiki.script.safe.ScriptSafeProvider;
 
 /**
  * The status of a Markdown export, as exposed to scripts. The pages are rendered as the user who started the export,
- * so only this user gets the name of the file, the log and the error, and can cancel the export. The request isn't
- * exposed at all.
+ * so only this user gets the name of the file, the log and the error, and can cancel the export, through scripts of
+ * the author of the script that started it. The request isn't exposed at all.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @SuppressWarnings("deprecation")
 public class SafeMarkdownExportJobStatus extends SafeCancelableJobStatus<MarkdownExportJobStatus>
@@ -48,7 +48,7 @@ public class SafeMarkdownExportJobStatus extends SafeCancelableJobStatus<Markdow
     /**
      * @param status the wrapped status
      * @param safeProvider the provider of instances safe for public scripts
-     * @param documentAccessBridge used to get the current user
+     * @param documentAccessBridge used to get the current user and author
      */
     public SafeMarkdownExportJobStatus(MarkdownExportJobStatus status, ScriptSafeProvider<?> safeProvider,
         DocumentAccessBridge documentAccessBridge)
@@ -59,7 +59,8 @@ public class SafeMarkdownExportJobStatus extends SafeCancelableJobStatus<Markdow
     }
 
     /**
-     * @return the name of the Markdown file, or {@code null} if the current user didn't start the export
+     * @return the name of the Markdown file, or {@code null} if the current user didn't start the export through a
+     *         script of the current author
      */
     public String getFileName()
     {
@@ -114,6 +115,7 @@ public class SafeMarkdownExportJobStatus extends SafeCancelableJobStatus<Markdow
 
     private boolean isStartedByCurrentUser()
     {
-        return getWrapped().getRequest().isStartedBy(this.documentAccessBridge.getCurrentUserReference());
+        return getWrapped().getRequest().isStartedBy(this.documentAccessBridge.getCurrentUserReference(),
+            this.documentAccessBridge.getCurrentAuthorReference());
     }
 }

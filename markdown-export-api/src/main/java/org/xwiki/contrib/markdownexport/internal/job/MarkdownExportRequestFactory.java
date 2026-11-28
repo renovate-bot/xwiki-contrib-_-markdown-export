@@ -42,7 +42,7 @@ import com.xpn.xwiki.internal.context.XWikiContextContextStore;
  * Creates the requests of Markdown exports.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component(roles = MarkdownExportRequestFactory.class)
 @Singleton
@@ -70,7 +70,11 @@ public class MarkdownExportRequestFactory
         request.setDocuments(documents);
         request.setFileName(xcontext.getWiki().getDocument(documents.get(0), xcontext).getTranslatedDocument(xcontext)
             .getRenderedTitle(Syntax.PLAIN_1_0, xcontext) + ".md");
+        // The job exports only the pages that both the user and the author of the calling script are allowed to view
+        // (see MarkdownExportScriptService#canView).
+        request.setCheckRights(true);
         request.setUserReference(xcontext.getUserReference());
+        request.setAuthorReference(xcontext.getAuthorReference());
         // The Markdown file doesn't survive a restart, so neither does the status that refers to it.
         request.setStatusSerialized(false);
 

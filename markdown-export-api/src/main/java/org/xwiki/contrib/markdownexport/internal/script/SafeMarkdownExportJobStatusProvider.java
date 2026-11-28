@@ -32,7 +32,7 @@ import org.xwiki.script.safe.ScriptSafeProvider;
  * {@link SafeMarkdownExportJobStatus}).
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component
 @Singleton

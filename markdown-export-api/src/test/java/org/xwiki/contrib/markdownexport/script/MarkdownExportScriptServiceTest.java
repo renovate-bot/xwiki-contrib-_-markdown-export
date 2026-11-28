@@ -51,7 +51,7 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.resource.temporary.TemporaryResourceReference;
 import org.xwiki.resource.temporary.TemporaryResourceStore;
 import org.xwiki.script.safe.ScriptSafeProvider;
-import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.LogLevel;
 import org.xwiki.test.junit5.LogCaptureExtension;
@@ -90,6 +90,13 @@ class MarkdownExportScriptServiceTest
 
     private static final DocumentReference CAROL = new DocumentReference("wiki", "Space", "Carol");
 
+    /**
+     * The author of the script that calls the script service.
+     */
+    private static final DocumentReference DAVE = new DocumentReference("wiki", "XWiki", "Dave");
+
+    private static final DocumentReference MALLORY = new DocumentReference("wiki", "XWiki", "Mallory");
+
     private static final List<String> EXPORT_ID = List.of("markdownexport", "42");
 
     @RegisterExtension
@@ -99,7 +106,7 @@ class MarkdownExportScriptServiceTest
     private MarkdownExportScriptService scriptService;
 
     @MockComponent
-    private ContextualAuthorizationManager authorization;
+    private AuthorizationManager authorization;
 
     @MockComponent
     private DocumentAccessBridge documentAccessBridge;
@@ -138,7 +145,9 @@ class MarkdownExportScriptServiceTest
     void beforeEach() throws Exception
     {
         when(this.execution.getContext()).thenReturn(new ExecutionContext());
-        when(this.authorization.hasAccess(eq(Right.VIEW), any(DocumentReference.class))).thenReturn(true);
+        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
+        when(this.documentAccessBridge.getCurrentAuthorReference()).thenReturn(DAVE);
+        when(this.authorization.hasAccess(eq(Right.VIEW), any(), any(DocumentReference.class))).thenReturn(true);
         when(this.documentAccessBridge.exists(any(DocumentReference.class))).thenReturn(true);
         when(this.comparatorProvider.get()).thenReturn(this.comparator);
     }
@@ -160,7 +169,17 @@ class MarkdownExportScriptServiceTest
     void getSelectedDocumentsTheUserCanView()
     {
         when(this.documentSelectionResolver.getSelectedDocuments(true)).thenReturn(Set.of(ALICE, BOB));
-        when(this.authorization.hasAccess(Right.VIEW, BOB)).thenReturn(false);
+        when(this.authorization.hasAccess(Right.VIEW, CAROL, BOB)).thenReturn(false);
+
+        assertEquals(List.of(ALICE), this.scriptService.getSelectedDocuments());
+    }
+
+    @Test
+    void getSelectedDocumentsTheAuthorCanView()
+    {
+        // A script must not get pages its author can't view, through a user who can.
+        when(this.documentSelectionResolver.getSelectedDocuments(true)).thenReturn(Set.of(ALICE, BOB));
+        when(this.authorization.hasAccess(Right.VIEW, DAVE, BOB)).thenReturn(false);
 
         assertEquals(List.of(ALICE), this.scriptService.getSelectedDocuments());
     }
@@ -208,7 +227,19 @@ class MarkdownExportScriptServiceTest
     void startExportOfPagesTheUserCanView() throws Exception
     {
         // A page the user can't view would give its title to the file and own the file.
-        when(this.authorization.hasAccess(Right.VIEW, ALICE)).thenReturn(false);
+        when(this.authorization.hasAccess(Right.VIEW, CAROL, ALICE)).thenReturn(false);
+        MarkdownExportJobRequest request = new MarkdownExportJobRequest();
+        request.setId("markdownexport", "42");
+        when(this.requestFactory.createRequest(List.of(BOB))).thenReturn(request);
+
+        assertEquals(List.of("markdownexport", "42"), this.scriptService.startExport(List.of(ALICE, BOB)));
+        verify(this.jobExecutor).execute("markdownexport", request);
+    }
+
+    @Test
+    void startExportOfPagesTheAuthorCanView() throws Exception
+    {
+        when(this.authorization.hasAccess(Right.VIEW, DAVE, ALICE)).thenReturn(false);
         MarkdownExportJobRequest request = new MarkdownExportJobRequest();
         request.setId("markdownexport", "42");
         when(this.requestFactory.createRequest(List.of(BOB))).thenReturn(request);
@@ -220,7 +251,7 @@ class MarkdownExportScriptServiceTest
     @Test
     void startExportOfPagesTheUserCannotView() throws Exception
     {
-        when(this.authorization.hasAccess(Right.VIEW, ALICE)).thenReturn(false);
+        when(this.authorization.hasAccess(Right.VIEW, CAROL, ALICE)).thenReturn(false);
 
         assertNull(this.scriptService.startExport(List.of(ALICE)));
         assertEquals("No pages to export.", this.scriptService.getLastError().getMessage());
@@ -234,7 +265,6 @@ class MarkdownExportScriptServiceTest
         File file = new File(this.temporaryDirectory, "export.md");
         Files.writeString(file.toPath(), "# Alice");
         when(this.temporaryResourceStore.getTemporaryFile(fileReference)).thenReturn(file);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         assertTrue(this.scriptService.writeMarkdownFile(EXPORT_ID, output));
@@ -253,13 +283,26 @@ class MarkdownExportScriptServiceTest
     }
 
     @Test
+    void writeMarkdownFileFromScriptsOfOtherAuthors() throws Exception
+    {
+        TemporaryResourceReference fileReference = mockFinishedExport(CAROL);
+        File file = new File(this.temporaryDirectory, "export.md");
+        Files.writeString(file.toPath(), "# Alice");
+        when(this.temporaryResourceStore.getTemporaryFile(fileReference)).thenReturn(file);
+        when(this.documentAccessBridge.getCurrentAuthorReference()).thenReturn(MALLORY);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        assertFalse(this.scriptService.writeMarkdownFile(EXPORT_ID, output));
+        assertEquals(0, output.size());
+    }
+
+    @Test
     void writeMissingMarkdownFile() throws Exception
     {
         // E.g. a canceled export.
         TemporaryResourceReference fileReference = mockFinishedExport(CAROL);
         when(this.temporaryResourceStore.getTemporaryFile(fileReference))
             .thenReturn(new File(this.temporaryDirectory, "missing.md"));
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         assertFalse(this.scriptService.writeMarkdownFile(EXPORT_ID, output));
@@ -276,7 +319,6 @@ class MarkdownExportScriptServiceTest
         when(this.temporaryResourceStore.getTemporaryFile(fileReference)).thenReturn(file);
         MarkdownExportJobStatus status = (MarkdownExportJobStatus) this.jobStatusStore.getJobStatus(EXPORT_ID);
         when(status.getState()).thenReturn(JobStatus.State.RUNNING);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         assertFalse(this.scriptService.writeMarkdownFile(EXPORT_ID, output));
@@ -289,7 +331,6 @@ class MarkdownExportScriptServiceTest
         mockFinishedExport(CAROL);
         MarkdownExportJobStatus status = (MarkdownExportJobStatus) this.jobStatusStore.getJobStatus(EXPORT_ID);
         when(status.isCanceled()).thenReturn(true);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         assertFalse(this.scriptService.writeMarkdownFile(EXPORT_ID, output));
@@ -302,7 +343,6 @@ class MarkdownExportScriptServiceTest
         mockFinishedExport(CAROL);
         MarkdownExportJobStatus status = (MarkdownExportJobStatus) this.jobStatusStore.getJobStatus(EXPORT_ID);
         when(status.getError()).thenReturn(new Exception("failure"));
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         assertFalse(this.scriptService.writeMarkdownFile(EXPORT_ID, output));
@@ -316,7 +356,6 @@ class MarkdownExportScriptServiceTest
         MarkdownExportJobStatus status = exportStatus(CAROL);
         when(status.getState()).thenReturn(JobStatus.State.FINISHED);
         when(this.jobStatusStore.getJobStatus(EXPORT_ID)).thenReturn(status);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
 
         assertFalse(this.scriptService.writeMarkdownFile(EXPORT_ID, new ByteArrayOutputStream()));
         assertEquals("The export has no Markdown file.", this.scriptService.getLastError().getMessage());
@@ -329,7 +368,6 @@ class MarkdownExportScriptServiceTest
         File file = new File(this.temporaryDirectory, "export.md");
         Files.writeString(file.toPath(), "# Alice");
         when(this.temporaryResourceStore.getTemporaryFile(fileReference)).thenReturn(file);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         IOException exception = new IOException("Connection reset");
         OutputStream output = mock(OutputStream.class);
         doThrow(exception).when(output).write(any(byte[].class), anyInt(), anyInt());
@@ -356,7 +394,6 @@ class MarkdownExportScriptServiceTest
         Job job = mock(Job.class);
         when(job.getStatus()).thenReturn(status);
         when(this.jobExecutor.getJob(EXPORT_ID)).thenReturn(job);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         SafeMarkdownExportJobStatus safeStatus = mock(SafeMarkdownExportJobStatus.class);
         when(this.safeStatusProvider.get(status)).thenReturn(safeStatus);
 
@@ -368,7 +405,6 @@ class MarkdownExportScriptServiceTest
     {
         MarkdownExportJobStatus status = exportStatus(CAROL);
         when(this.jobStatusStore.getJobStatus(EXPORT_ID)).thenReturn(status);
-        when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(CAROL);
         SafeMarkdownExportJobStatus safeStatus = mock(SafeMarkdownExportJobStatus.class);
         when(this.safeStatusProvider.get(status)).thenReturn(safeStatus);
 
@@ -381,7 +417,20 @@ class MarkdownExportScriptServiceTest
         // Even from scripts with programming right: the export page has it.
         MarkdownExportJobStatus status = exportStatus(CAROL);
         when(this.jobStatusStore.getJobStatus(EXPORT_ID)).thenReturn(status);
+        when(this.safeStatusProvider.get(status)).thenReturn(mock(SafeMarkdownExportJobStatus.class));
         when(this.documentAccessBridge.getCurrentUserReference()).thenReturn(BOB);
+
+        assertNull(this.scriptService.getJobStatus(EXPORT_ID));
+    }
+
+    @Test
+    void hideJobStatusFromScriptsOfOtherAuthors()
+    {
+        // A script of another author, viewed by the user who started the export, must not get the export.
+        MarkdownExportJobStatus status = exportStatus(CAROL);
+        when(this.jobStatusStore.getJobStatus(EXPORT_ID)).thenReturn(status);
+        when(this.safeStatusProvider.get(status)).thenReturn(mock(SafeMarkdownExportJobStatus.class));
+        when(this.documentAccessBridge.getCurrentAuthorReference()).thenReturn(MALLORY);
 
         assertNull(this.scriptService.getJobStatus(EXPORT_ID));
     }
@@ -428,6 +477,7 @@ class MarkdownExportScriptServiceTest
         MarkdownExportJobStatus status = mock(MarkdownExportJobStatus.class);
         MarkdownExportJobRequest request = new MarkdownExportJobRequest();
         request.setUserReference(user);
+        request.setAuthorReference(DAVE);
         when(status.getRequest()).thenReturn(request);
         return status;
     }

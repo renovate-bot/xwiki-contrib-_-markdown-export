@@ -44,6 +44,7 @@ import com.xpn.xwiki.doc.XWikiDocument;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 /**
@@ -59,6 +60,8 @@ class MarkdownExportRequestFactoryTest
     private static final DocumentReference BOB = new DocumentReference("wiki", "Space", "Bob");
 
     private static final DocumentReference CAROL = new DocumentReference("wiki", "XWiki", "Carol");
+
+    private static final DocumentReference DAVE = new DocumentReference("wiki", "XWiki", "Dave");
 
     @InjectMockComponents
     private MarkdownExportRequestFactory requestFactory;
@@ -87,6 +90,7 @@ class MarkdownExportRequestFactoryTest
         when(this.xcontextProvider.get()).thenReturn(this.xcontext);
         when(this.xcontext.getWiki()).thenReturn(this.xwiki);
         when(this.xcontext.getUserReference()).thenReturn(CAROL);
+        when(this.xcontext.getAuthorReference()).thenReturn(DAVE);
         when(this.xwiki.getDocument(ALICE, this.xcontext)).thenReturn(this.aliceDocument);
         when(this.aliceDocument.getTranslatedDocument(this.xcontext)).thenReturn(this.translatedAliceDocument);
         when(this.translatedAliceDocument.getRenderedTitle(Syntax.PLAIN_1_0, this.xcontext)).thenReturn("Alice Title");
@@ -104,6 +108,10 @@ class MarkdownExportRequestFactoryTest
         // The file is named after the first page.
         assertEquals("Alice Title.md", request.getFileName());
         assertEquals(CAROL, request.getUserReference());
+        // Only the pages that both the user and the author of the calling script can view are exported.
+        assertTrue(request.isCheckRights());
+        assertTrue(request.isCheckAuthorRights());
+        assertEquals(DAVE, request.getAuthorReference());
         // The Markdown file doesn't survive a restart, so neither does the status that refers to it.
         assertFalse(request.isStatusSerialized());
         // The pages are rendered as the current user, with the export action, like in the other export formats.

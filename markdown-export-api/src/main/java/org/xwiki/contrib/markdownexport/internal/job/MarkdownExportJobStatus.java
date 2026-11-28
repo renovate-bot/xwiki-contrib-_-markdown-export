@@ -31,7 +31,7 @@ import org.xwiki.resource.temporary.TemporaryResourceReference;
  * The status of a Markdown export, which refers to the Markdown file.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 public class MarkdownExportJobStatus extends DefaultJobStatus<MarkdownExportJobRequest>
 {

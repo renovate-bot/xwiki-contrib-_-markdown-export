@@ -39,7 +39,7 @@ import org.xwiki.rendering.renderer.printer.DefaultWikiPrinter;
  * and registers the anchors of its headings.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component(roles = PageContentConverter.class)
 @Singleton

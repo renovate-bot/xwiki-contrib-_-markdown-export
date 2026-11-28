@@ -46,8 +46,6 @@ import org.xwiki.rendering.renderer.PrintRendererFactory;
 import org.xwiki.rendering.renderer.printer.WikiPrinter;
 import org.xwiki.rendering.renderer.printer.WriterWikiPrinter;
 import org.xwiki.rendering.syntax.Syntax;
-import org.xwiki.security.authorization.ContextualAuthorizationManager;
-import org.xwiki.security.authorization.Right;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -58,7 +56,7 @@ import com.xpn.xwiki.doc.XWikiDocument;
  * its content as displayed in view mode, converted for Markdown by {@link PageContentConverter}.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component(roles = MarkdownExporter.class)
 @Singleton
@@ -66,9 +64,6 @@ public class MarkdownExporter
 {
     @Inject
     private Provider<XWikiContext> xcontextProvider;
-
-    @Inject
-    private ContextualAuthorizationManager authorization;
 
     @Inject
     @Named("configured")
@@ -86,9 +81,9 @@ public class MarkdownExporter
 
     /**
      * Writes the given pages, in the given order, as one Markdown document. The pages are rendered and written one
-     * after the other, so only one of them is held in memory at a time, with one progress step per page. Pages the
-     * current user is not allowed to view are skipped. Links between the exported pages point to their headings in
-     * the Markdown document (see {@link InternalLinks}).
+     * after the other, so only one of them is held in memory at a time, with one progress step per page. Links between
+     * the exported pages point to their headings in the Markdown document (see {@link InternalLinks}). The caller
+     * checks that the pages may be exported.
      *
      * @param documentReferences the pages to export
      * @param writer where to write the Markdown document
@@ -100,17 +95,15 @@ public class MarkdownExporter
         throws XWikiException
     {
         XWikiContext xcontext = this.xcontextProvider.get();
-        List<DocumentReference> exportedDocuments = documentReferences.stream()
-            .filter(documentReference -> this.authorization.hasAccess(Right.VIEW, documentReference)).toList();
-        InternalLinks internalLinks = new InternalLinks(exportedDocuments);
+        InternalLinks internalLinks = new InternalLinks(documentReferences);
         WikiPrinter printer = new WriterWikiPrinter(writer);
         // A single renderer for all the pages, so that it separates the blocks of consecutive pages properly.
         PrintRenderer renderer = this.markdownRendererFactory.createRenderer(printer);
 
-        this.progressManager.pushLevelProgress(exportedDocuments.size(), this);
+        this.progressManager.pushLevelProgress(documentReferences.size(), this);
         try {
             renderer.beginDocument(MetaData.EMPTY);
-            Iterator<DocumentReference> documents = exportedDocuments.iterator();
+            Iterator<DocumentReference> documents = documentReferences.iterator();
             while (documents.hasNext() && !canceled.getAsBoolean()) {
                 this.progressManager.startStep(this);
                 for (Block block : render(documents.next(), xcontext, internalLinks)) {

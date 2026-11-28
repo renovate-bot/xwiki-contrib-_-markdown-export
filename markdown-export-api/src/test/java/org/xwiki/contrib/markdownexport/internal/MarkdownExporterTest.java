@@ -57,8 +57,6 @@ import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.resource.ResourceReferenceResolver;
 import org.xwiki.resource.ResourceTypeResolver;
-import org.xwiki.security.authorization.ContextualAuthorizationManager;
-import org.xwiki.security.authorization.Right;
 import org.xwiki.test.annotation.AllComponents;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
@@ -75,7 +73,6 @@ import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.XWikiContextProvider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -115,9 +112,6 @@ class MarkdownExporterTest
 
     @MockComponent
     private Provider<XWikiContext> xcontextProvider;
-
-    @MockComponent
-    private ContextualAuthorizationManager authorization;
 
     @MockComponent
     @Named("configured")
@@ -161,7 +155,6 @@ class MarkdownExporterTest
             new MemoryConfigurationSource());
         when(this.xcontextProvider.get()).thenReturn(this.xcontext);
         when(this.xcontext.getWiki()).thenReturn(this.xwiki);
-        when(this.authorization.hasAccess(eq(Right.VIEW), any(DocumentReference.class))).thenReturn(true);
     }
 
     @Test
@@ -214,16 +207,6 @@ class MarkdownExporterTest
         mockDocument(BOB, "Bob", "Text B");
 
         assertEquals("# Bob\n\nText B\n\n# Alice\n\nText A", export(List.of(BOB, ALICE)));
-    }
-
-    @Test
-    void skipDocumentsTheUserCannotView() throws Exception
-    {
-        mockDocument(ALICE, "Alice", "Text A");
-        when(this.authorization.hasAccess(Right.VIEW, BOB)).thenReturn(false);
-
-        assertEquals("# Alice\n\nText A", export(List.of(ALICE, BOB)));
-        verify(this.xwiki, never()).getDocument(BOB, this.xcontext);
     }
 
     @Test

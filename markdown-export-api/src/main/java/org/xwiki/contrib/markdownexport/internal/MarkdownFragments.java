@@ -42,7 +42,7 @@ import org.xwiki.rendering.syntax.SyntaxType;
  * ({@link #toBlock(String)}), which the renderer writes unchanged.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component(roles = MarkdownFragments.class)
 @Singleton

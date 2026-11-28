@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-define('markdown-export-messages', {
+define('xwiki-markdown-export-messages', {
   prefix: 'markdownExport.',
   keys: [
     'title',
@@ -36,7 +36,7 @@ define('markdown-export-messages', {
   ]
 });
 
-define('markdown-export-core-messages', {
+define('xwiki-markdown-export-core-messages', {
   keys: ['cancel']
 });
 
@@ -48,8 +48,8 @@ define('markdown-export-core-messages', {
 require([
   'jquery',
   'xwiki-meta',
-  'xwiki-l10n!markdown-export-messages',
-  'xwiki-l10n!markdown-export-core-messages',
+  'xwiki-l10n!xwiki-markdown-export-messages',
+  'xwiki-l10n!xwiki-markdown-export-core-messages',
   'xwiki-job-runner',
   'bootstrap'
 ], function($, xwikiMeta, l10n, coreL10n, JobRunner) {
@@ -111,19 +111,21 @@ require([
     modal.find('.ui-progress-bar').css('width', `${percent}%`).attr('aria-valuenow', percent);
   };
 
-  const sendCancelRequest = (exportToCancel) => {
-    $.post(exportToCancel.serviceURL, $.param({
-      action: 'cancel',
-      form_token: xwikiMeta.form_token,
-      jobId: exportToCancel.jobId
-    }, true)).fail(response => {
+  const sendCancelRequest = async (exportToCancel) => {
+    try {
+      await $.post(exportToCancel.serviceURL, $.param({
+        action: 'cancel',
+        form_token: xwikiMeta.form_token,
+        jobId: exportToCancel.jobId
+      }, true));
+    } catch (response) {
       // Unless the export has finished in the meantime.
       if (runningExport === exportToCancel) {
         exportToCancel.cancelRequested = false;
         exportToCancel.cancelFailed = true;
         showMessage(response.responseJSON?.error || l10n['cancelFailed'], 'error');
       }
-    });
+    }
   };
 
   const onProgress = (job, currentExport) => {
@@ -183,7 +185,7 @@ require([
     showMessage(response.responseJSON?.error || l10n['requestFailed'], 'error');
   };
 
-  const exportPages = (serviceURL, selection, icon) => {
+  const exportPages = async (serviceURL, selection, icon) => {
     modal.find('.modal-title-icon').empty().append(icon);
     modal.find('.markdown-export-download').hide();
     showLog(null);
@@ -208,14 +210,18 @@ require([
         data: $.param({jobId}, true)
       })
     });
-    jobRunner.run(serviceURL, data)
-      .progress(job => onProgress(job, currentExport))
-      .done(job => onFinished(job, currentExport))
-      .fail(onFailure)
-      .always(() => {
-        runningExport = null;
-        modal.find('.modal-footer .btn-default').text(l10n['modal.close']);
-      });
+    let job;
+    try {
+      // The job runner reports the progress only through the jQuery Deferred it returns.
+      job = await jobRunner.run(serviceURL, data).progress(status => onProgress(status, currentExport));
+    } catch (response) {
+      onFailure(response);
+      return;
+    } finally {
+      runningExport = null;
+      modal.find('.modal-footer .btn-default').text(l10n['modal.close']);
+    }
+    onFinished(job, currentExport);
   };
 
   // Closing the modal cancels the running export. The modal stays open until the export is finished.

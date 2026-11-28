@@ -54,7 +54,7 @@ import com.xpn.xwiki.XWikiContext;
  * because it falls back to taking a URL that doesn't display a page for a page reference.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component(roles = WikiURLResolver.class)
 @Singleton

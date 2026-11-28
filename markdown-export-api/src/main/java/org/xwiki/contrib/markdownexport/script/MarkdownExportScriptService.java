@@ -49,8 +49,9 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.resource.temporary.TemporaryResourceStore;
 import org.xwiki.script.safe.ScriptSafeProvider;
 import org.xwiki.script.service.ScriptService;
-import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.internal.export.DocumentSelectionResolver;
 
@@ -58,11 +59,12 @@ import com.xpn.xwiki.internal.export.DocumentSelectionResolver;
  * Scripting API to export wiki pages to a single Markdown document.
  *
  * @version $Id$
- * @since 1.0
+ * @since 1.0.0
  */
 @Component
 @Named(MarkdownExportScriptService.ROLE_HINT)
 @Singleton
+@Unstable
 public class MarkdownExportScriptService implements ScriptService
 {
     /**
@@ -79,7 +81,7 @@ public class MarkdownExportScriptService implements ScriptService
     private Logger logger;
 
     @Inject
-    private ContextualAuthorizationManager authorization;
+    private AuthorizationManager authorization;
 
     @Inject
     private DocumentAccessBridge documentAccessBridge;
@@ -113,9 +115,10 @@ public class MarkdownExportScriptService implements ScriptService
 
     /**
      * @return the existing pages selected for export by the current request, through the {@code pages},
-     *         {@code excludes} and {@code filter} parameters of the export tree, that the current user is allowed to
-     *         view, ordered as in the page tree; hidden pages are included only when selected explicitly; {@code null}
-     *         if the selection could not be resolved, see {@link #getLastError()}
+     *         {@code excludes} and {@code filter} parameters of the export tree, that the current user and the
+     *         current author (of the calling script) are allowed to view, ordered as in the page tree; hidden pages
+     *         are included only when selected explicitly; {@code null} if the selection could not be resolved, see
+     *         {@link #getLastError()}
      */
     public List<DocumentReference> getSelectedDocuments()
     {
@@ -125,8 +128,7 @@ public class MarkdownExportScriptService implements ScriptService
             List<DocumentReference> selectedDocuments = new ArrayList<>();
             // Pages selected explicitly are returned by the resolver whether they exist or not.
             for (DocumentReference documentReference : this.documentSelectionResolver.getSelectedDocuments(true)) {
-                if (this.authorization.hasAccess(Right.VIEW, documentReference)
-                    && this.documentAccessBridge.exists(documentReference)) {
+                if (canView(documentReference) && this.documentAccessBridge.exists(documentReference)) {
                     selectedDocuments.add(documentReference);
                 }
             }
@@ -140,9 +142,10 @@ public class MarkdownExportScriptService implements ScriptService
     }
 
     /**
-     * Starts exporting the given pages, in the given order, to a Markdown file, as the current user. Pages the current
-     * user is not allowed to view are skipped. The export runs as a job: follow it with
-     * {@link #getJobStatus(List)}, and get the file with {@link #writeMarkdownFile(List, OutputStream)}.
+     * Starts exporting the given pages, in the given order, to a Markdown file, as the current user. Pages that the
+     * current user or the current author (of the calling script) is not allowed to view are skipped. The export runs
+     * as a job: follow it with {@link #getJobStatus(List)}, and get the file with
+     * {@link #writeMarkdownFile(List, OutputStream)}.
      *
      * @param documentReferences the pages to export
      * @return the id of the export job, or {@code null} if the export couldn't be started, see
@@ -152,9 +155,9 @@ public class MarkdownExportScriptService implements ScriptService
     {
         setError(null);
 
-        // The first page gives its title to the file and owns it, so the user has to be allowed to view it as well.
-        List<DocumentReference> viewableDocuments = documentReferences.stream()
-            .filter(documentReference -> this.authorization.hasAccess(Right.VIEW, documentReference)).toList();
+        // The first page gives its title to the file and owns it, so the user and the author have to be allowed to view
+        // it as well. The job checks the rights again, since they can change while the export waits for the others.
+        List<DocumentReference> viewableDocuments = documentReferences.stream().filter(this::canView).toList();
         if (viewableDocuments.isEmpty()) {
             setError(new IllegalArgumentException("No pages to export."));
             return null;
@@ -172,12 +175,13 @@ public class MarkdownExportScriptService implements ScriptService
     }
 
     /**
-     * The status of an export is only available to the user who started it, since the pages are rendered as this
-     * user. Unlike {@code $services.job}, which restricts the status only for scripts without programming right, this
-     * holds for all scripts.
+     * The status of an export is only available to the user who started it, through scripts of the author of the
+     * script that started it, since the pages are rendered as this user. Unlike {@code $services.job}, which restricts
+     * the status only for scripts without programming right, this holds for all scripts.
      *
      * @param jobId the id of an export, as returned by {@link #startExport(List)}
-     * @return the status of the export if the current user started it, {@code null} otherwise
+     * @return the status of the export if the current user started it, through a script of the current author,
+     *         {@code null} otherwise
      */
     public JobStatus getJobStatus(List<String> jobId)
     {
@@ -186,9 +190,10 @@ public class MarkdownExportScriptService implements ScriptService
     }
 
     /**
-     * Writes the Markdown file of an export that finished successfully, if the current user started it. The file is
-     * served this way, with a content type the caller sets, rather than through the URL of its temporary resource,
-     * whose content type the browser would guess from the content, e.g. HTML.
+     * Writes the Markdown file of an export that finished successfully, if the current user started it, through a
+     * script of the current author (see {@link #getJobStatus(List)}). The file is served this way, with a content type
+     * the caller sets, rather than through the URL of its temporary resource, whose content type the browser would
+     * guess from the content, e.g. HTML.
      *
      * @param jobId the id of an export, as returned by {@link #startExport(List)}
      * @param output where to write the file
@@ -237,10 +242,23 @@ public class MarkdownExportScriptService implements ScriptService
         Job job = this.jobExecutor.getJob(jobId);
         JobStatus status = job != null ? job.getStatus() : this.jobStatusStore.getJobStatus(jobId);
         if (status instanceof MarkdownExportJobStatus exportStatus
-            && exportStatus.getRequest().isStartedBy(this.documentAccessBridge.getCurrentUserReference())) {
+            && exportStatus.getRequest().isStartedBy(this.documentAccessBridge.getCurrentUserReference(),
+                this.documentAccessBridge.getCurrentAuthorReference())) {
             return exportStatus;
         }
         return null;
+    }
+
+    /**
+     * A script must not reach pages through the current user that the author of the script isn't allowed to view, so
+     * the rights of both are checked, as the Security guide of XWiki requires, and as the PDF export does.
+     */
+    private boolean canView(DocumentReference documentReference)
+    {
+        return this.authorization.hasAccess(Right.VIEW, this.documentAccessBridge.getCurrentUserReference(),
+            documentReference)
+            && this.authorization.hasAccess(Right.VIEW, this.documentAccessBridge.getCurrentAuthorReference(),
+                documentReference);
     }
 
     /**

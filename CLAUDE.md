@@ -32,8 +32,10 @@ Build from the repository root with `xmvn`, as the `xwiki-build` skill describes
 - Unit tests: JUnit 5 with XWiki's component test framework, in the API module:
   `xmvn clean install -B -ntp -Pquality -pl markdown-export-api`. The tests use the real `xwiki/2.1` parser,
   `html/5.0` parser and `markdown/1.2` renderer.
-- The UI module has no automated tests yet, although XWiki's testing rules ask for them (see *Testing* in
-  `CLAUDE.xwiki_rules.md`): a page test of the service page and a functional test of the export are missing.
+- Page test of the service page in the UI module (`MarkdownExportServicePageTest`, XWiki's `PageTest`): it renders
+  `WebHome.content.xwiki` itself, since the XML of the page is empty until the build inserts the code. Components
+  the page needs beyond `PageTest`'s set go into its `@ComponentList`.
+- A functional test of the export dialog is still missing (see *Testing* in `CLAUDE.xwiki_rules.md`).
 - On a development XWiki, on top of the tests: export pages through the export dialog in the browser, and check the
   progress, the cancel button and the downloaded file. Exports of a few pages finish almost at once; select several
   spaces to see the progress and to cancel.
@@ -81,7 +83,10 @@ The user documentation is the [README](README.md) until the extension page on ex
   Check them when raising the minimal XWiki version. Contrib extensions must not use core internal packages
   (`kb/conventions/backward-compatibility.md` of the `xwiki` plugin), so these are a known deviation: add no new ones,
   ask the core project for public APIs, and replace them once available.
-- Only the user who started an export may get its status and file, since the pages are rendered as this user. Use
+- Only the user who started an export may get its status and file, since the pages are rendered as this user, and
+  only through scripts of the same author: every request of an export (start, status, cancel, download) must go
+  through the service page; scripts of another content author, e.g. in a translation of the service page saved by
+  another user, get no status. Use
   `$services.markdownExport.getJobStatus`, never `$services.job.getJobStatus`, and serve the file through
   `writeMarkdownFile`, never through the URL of its temporary resource (see their Javadoc).
 - Everything outside the `internal` packages is public API, under XWiki's
