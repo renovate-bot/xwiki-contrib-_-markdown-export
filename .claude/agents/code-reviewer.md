@@ -21,7 +21,10 @@ When invoked:
 # Review Approach
 
 Review the changes against all project rules in your context - coding, testing, security,
-documentation and language specific rules. Beyond checking the rules, ask in particular:
+documentation and language specific rules - and against the official XWiki practices they
+refer to: read the relevant pages (dev.xwiki.org, readable through its
+REST API) or the summaries in the `xwiki` plugin's knowledge base (`kb/conventions`,
+`kb/testing`). Beyond checking the rules, ask in particular:
 - Is the approach architecturally sound, or does it just happen to work? Could it be
   fundamentally simpler?
 - Would the tests still pass if the production code were broken or returned wrong results?

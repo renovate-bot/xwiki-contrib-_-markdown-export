@@ -51,8 +51,14 @@ value as text is legitimate. What decides is whether the text is a **defined for
   documentation - a dropped option or file format must not survive in the README as a
   second, now wrong, way of doing it. Verify that no traces remain.
 - Ensure tests fail if deprecated patterns are reintroduced.
+- These rules apply to code that isn't public API. Public API is deprecated before it's removed,
+  as the [Backward Compatibility](https://dev.xwiki.org/xwiki/bin/view/Community/DevelopmentPractices#HBackwardCompatibility)
+  rules of XWiki describe.
 
 ## Testing Rules
+These rules add to XWiki's [Testing](https://dev.xwiki.org/xwiki/bin/view/Community/Testing/) rules and the
+`xwiki-test-guidelines` skill.
+
 1. **Main Principle: Test production code.**
    A test's purpose is to ensure that the PRODUCTION CODE works, is reliable and does not contain bugs.
    Any test which fails to achieve this goal is meaningless!
@@ -61,37 +67,40 @@ value as text is legitimate. What decides is whether the text is a **defined for
    Tests must ensure that the production code works correctly - **always and reliably**.
    Never write assertions which check if the code "mostly" works, or "sometimes" works - this fails the entire purpose of tests.
 3. **One reason to fail.**
-   Structure each test around a single behaviour or branch (Arrange → Act → Assert). Multiple assertions are fine if they cover the same concept.
-4. **Mock only the boundary, never the subject.**
-   Stub or mock *external* collaborators you don't control (DB, message bus, HTTP service), but never the class or function under test.
-   If a piece of logic can only be tested by mocking away most of what it does, a unit test verifies nothing - see *Code That Cannot Be Unit Tested* below.
+   Structure each unit test around a single behaviour or branch (Arrange → Act → Assert). Multiple assertions are fine if they cover the same concept.
+   Functional tests are scenarios sharing one fixture instead, as
+   [Docker Testing](https://dev.xwiki.org/xwiki/bin/view/Community/Testing/DockerTesting/#HScenarios) describes.
+4. **Mock collaborators, never the subject.**
+   Mock the collaborators of the class under test - in XWiki its injected components (`@MockComponent`) - or use the real ones where they are cheap (`@ComponentList`), but never the class or function under test.
+   If a piece of logic can only be tested by mocking away most of what it does, a unit test verifies nothing - test it in an integration or functional test instead.
 5. **Don't re-implement logic in the test.**
    Hard-code simple inputs and the expected result; duplicating algorithms inside the test just hides bugs.
    Derive the expected result independently - from the specification, a reference or a hand calculation -
    never by running the code under test and copying its output. When a test fails after a change,
    re-derive the expected value before changing it.
-6. **Keep tests independent and stateless.**
+6. **Keep unit tests independent and stateless.**
    No shared globals, singletons, or reused objects across test cases; reset or re-create fresh fixtures every run.
 7. **Fail fast, diagnostically.**
    A failing assertion must read like an error message a human can act on instantly - avoid cryptic comparisons or large diffs.
 8. **Adapt the test, not the production code.**
    If a deliberate refactor breaks a test, fix the test. Add logic to production code *only* when it serves real behaviour, never as a shim to appease a test.
 9. **Be deterministic and fast.**
-   Eliminate randomness, real time, network, and file-system dependencies; aim for sub-second execution so the suite can be run constantly.
+   Eliminate randomness and real time; keep unit tests free of network and file-system dependencies, and aim for sub-second execution so the suite can be run constantly.
 10. **Cover contracts, not percentages.**
-    Strive for meaningful paths and edge cases, and a **good quality coverage** of more than 90%.
+    Strive for meaningful paths and edge cases, and a **good quality coverage** of more than 90%. The coverage threshold of the project (`xwiki.jacoco.instructionRatio`) is a floor that a change doesn't lower.
     100 % line-coverage is worthless if assertions are superficial or completely missing.
 11. **Validate external-system assumptions separately.**
-    In every case for which it is possible at all, write contract/integration tests against a real API, instance, container, or contract verifier to ensure your mocks reflect reality.
+    Where tests rely on assumptions about another system, check them in a contract or integration test against the real implementation - e.g. a Java integration test with the real components - to ensure your mocks reflect reality.
 12. **One clear purpose per test module and class.**
     Do not combine tests for different production modules in one file, avoid redundant test
     classes, and do not rename test modules without a compelling reason.
 
 ### Code That Cannot Be Unit Tested
 Some code consists almost entirely of side effects on systems a test cannot stand in for -
-deployment and provisioning scripts, wiki pages and templates, glue code driving external
-tools. Forcing unit tests onto it produces tests of mocks. Verify it in layers instead,
-as `CLAUDE.md` describes for the project:
+deployment and provisioning scripts, glue code driving external tools. Forcing unit tests onto
+it produces tests of mocks. Verify it in layers instead, as `CLAUDE.md` describes for the
+project. Wiki pages, templates and JavaScript are not of this kind: XWiki has automated tests for
+them (see *Testing* in `CLAUDE.xwiki_rules.md`).
 - **Static checks** (linters, syntax and build checks) for every change - they are cheap.
 - **Unit tests for the pure logic.** Extract side-effect-free logic so it can be tested,
   and test it following the rules above.
@@ -111,10 +120,14 @@ as `CLAUDE.md` describes for the project:
   effort estimate instead of doing it unasked.
 - Ensure a clear and understandable control flow. Avoid deeply nested jumps with statements like `return`, `break` or `continue`. Guard clauses at the beginning of a block in which it modifies the control flow are ok.
 - When changing interfaces, update all callers, tests and relevant documentation.
-- Silence a linter or static analysis finding only locally, on its line, with a comment
-  giving the reason. Never disable a rule for the whole project because of one occurrence.
-  Likewise, never lower a threshold (such as the test coverage) or exclude code from a
-  check to make it pass, beyond such justified line-level exceptions.
+- Silence a linter or static analysis finding at the scope of the affected element, with a
+  comment giving the reason - for Java as the
+  [Java Code Style](https://dev.xwiki.org/xwiki/bin/view/Community/CodeStyle/JavaCodeStyle/#HQualitycheckignores)
+  describes, never with `NOSONAR`. Never disable a rule for the whole project because of one
+  occurrence. Likewise, never lower a threshold (such as the test coverage) or exclude code
+  from a check to make it pass, beyond such justified exceptions; a change that only removes
+  covered code adjusts the coverage threshold as the `xwiki-increase-test-coverage` skill
+  describes.
 
 ### Error Handling Guidelines
 - Say what failed and what to do about it: name the file, the host, the missing tool.
@@ -242,7 +255,10 @@ explanations, message and help texts, and the documents listed below.
 
 ## Where Documentation Belongs
 - **`README.md`** - the essentials only: what the project is and does, a compact "from zero
-  to usable" getting-started example, and usage instructions.
+  to usable" getting-started example, and usage instructions. The user documentation of an
+  XWiki contrib extension is its page on extensions.xwiki.org once it exists; the README then
+  follows the [contrib template](https://contrib.xwiki.org/xwiki/bin/view/Main/WebHome#HREADMEmdTemplate) and
+  links to it.
 - **`README_DETAILS.md`** (or the project's `docs/`) - general architecture and design
   decisions and comparable background. Referenced from the README, never duplicated in it.
 - **Code comments / docstrings** - local implementation decisions, and explanations of

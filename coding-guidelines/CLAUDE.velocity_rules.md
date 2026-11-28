@@ -1,7 +1,8 @@
 ## Velocity (XWiki)
 
-Velocity code in XWiki also follows `coding-guidelines/CLAUDE.xwiki_rules.md`, in particular
-its rules on where logic belongs, security and data access.
+Velocity code follows the [Velocity Code Style](https://dev.xwiki.org/xwiki/bin/view/Community/VelocityCodeStyle/),
+and `coding-guidelines/CLAUDE.xwiki_rules.md`, in particular its rules on where logic belongs,
+security and data access. The rules below add what the code style doesn't cover.
 
 ### Language Pitfalls
 - **No method calls on literals.** `"$!foo".trim()` and `'abc'.length()` are parse errors, and a
@@ -14,9 +15,10 @@ its rules on where logic belongs, security and data access.
   and no way to break an expression across lines; intermediate variables are the readable and
   the portable option.
 - **`#break`** (Velocity 1.7 and later) is the way out of a `#foreach`; there is no `continue`.
-- **Velocity has no scoping.** Every `#set` writes into the template-wide context, including
-  those inside `#foreach` and `#if`. Initialize a variable before the block that fills it, and do
-  not rely on a variable being undefined the second time a loop body runs.
+- **`#if` and `#foreach` have no scope of their own.** A `#set` in their body writes into the
+  template-wide context. Initialize a variable before the block that fills it, and do not rely on
+  a variable being undefined the second time a loop body runs. In a `#macro`, use the `$macro`
+  scope for variables, as the Velocity Code Style describes.
 - **Unchecked checkboxes are not submitted.** An absent form parameter therefore means *false*,
   not *unset*. Distinguish "form submitted" from "parameter present" explicitly, for instance
   through a hidden field that is always sent.
@@ -24,7 +26,8 @@ its rules on where logic belongs, security and data access.
 
 ### Emitting Wiki Syntax
 XWiki parses the rendered result as wiki syntax, line by line, and renders Velocity with
-backward compatible space gobbling. Both effects are invisible until the code runs in a wiki:
+backward compatible space gobbling. Both effects are invisible until the code runs in a wiki
+(see also `kb/conventions/server-side-rendering.md` in the `xwiki` plugin):
 - **A line that ends with a directive loses its newline.** `|$cell#{end}` at the end of a line
   swallows the line break, so the next table row is appended to the current one. **End every
   emitted line with text or a reference**, and compute what a directive would have decided into
@@ -34,8 +37,8 @@ backward compatible space gobbling. Both effects are invisible until the code ru
   never indent a line of wiki syntax that has to start in the first column.
 - **Separate block elements with an empty line.** A table, a group and a block macro each need
   to start on a line of their own.
-- Comment with `##` and `#* ... *#`; these are removed before rendering, unlike wiki syntax
-  comments.
+- Comment with `##`, which is removed before rendering, unlike wiki syntax comments; a longer
+  comment is several `##` lines (Velocity Code Style).
 
 ### Wiki Macros
 - Put the settings a maintainer may want to adapt - protection lists, class names, limits - in

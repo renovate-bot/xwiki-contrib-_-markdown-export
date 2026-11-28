@@ -1,8 +1,11 @@
 ## JavaScript / HTML / CSS / Web
 
 ### Code Organization
-- Extract logic into helper methods or functions. Move as many of such methods as
-  possible into separate JavaScript modules to keep the actual browser scripts small.
+- JavaScript follows the
+  [JavaScript Best Practices](https://dev.xwiki.org/xwiki/bin/view/Community/DevelopmentPractices#HJavaScriptBestPractices),
+  in particular AMD modules and `async`/`await` for new code.
+- Extract logic into helper functions in separate modules, to keep the actual browser scripts
+  small.
 
 ### Data Flow
 - Instead of mining the DOM or display texts (see *Data Flow* in
@@ -14,5 +17,3 @@
 ### Additional JavaScript Specific Coding Conventions
 - Do not use `var`. Use `const` and `let` instead.
 - Use arrow function expressions for closures, where possible.
-- Avoid inline CSS and use CSS stylesheets or style blocks whenever it makes the
-  HTML more readable.

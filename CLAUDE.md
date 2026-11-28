@@ -19,7 +19,8 @@ the export dialog. For an overview see the [README](README.md).
 
 Build from the repository root with `xmvn`, as the `xwiki-build` skill describes.
 
-- Full build with all checks: `xmvn clean install -B -ntp -Pquality`
+- Full build with all checks: `xmvn clean install -B -ntp -Pquality`; Checkstyle, Revapi and the Enforcer run in
+  every build, `-Pquality` adds the JaCoCo coverage check (`xwiki-build` skill).
 - Deploy to a development XWiki: install `org.xwiki.contrib.markdownexport:markdown-export-ui` through the Extension
   Manager from the local Maven repository, which the development XWikis use as extension repository. A new build of
   an already installed version is only picked up after uninstalling it, stopping XWiki and deleting its folders
@@ -29,16 +30,17 @@ Build from the repository root with `xmvn`, as the `xwiki-build` skill describes
 ## Testing
 
 - Unit tests: JUnit 5 with XWiki's component test framework, in the API module:
-  `xmvn clean install -B -ntp -Pquality -pl markdown-export-api`. `-Pquality` enforces the coverage threshold
-  `xwiki.jacoco.instructionRatio` in its `pom.xml`. The tests use the real `xwiki/2.1` parser, `html/5.0` parser and
-  `markdown/1.2` renderer.
-- On a development XWiki: export pages through the export dialog in the browser, and check the progress, the cancel
-  button and the downloaded file. Exports of a few pages finish almost at once; select several spaces to see the
-  progress and to cancel.
+  `xmvn clean install -B -ntp -Pquality -pl markdown-export-api`. The tests use the real `xwiki/2.1` parser,
+  `html/5.0` parser and `markdown/1.2` renderer.
+- The UI module has no automated tests yet, although XWiki's testing rules ask for them (see *Testing* in
+  `CLAUDE.xwiki_rules.md`): a page test of the service page and a functional test of the export are missing.
+- On a development XWiki, on top of the tests: export pages through the export dialog in the browser, and check the
+  progress, the cancel button and the downloaded file. Exports of a few pages finish almost at once; select several
+  spaces to see the progress and to cancel.
 
 ## Code Quality and Verification
 
-- `-Pquality` runs Checkstyle, Revapi, the Enforcer and the JaCoCo check. Run it before committing.
+- Run the full build with `-Pquality` before committing.
 - Missing license headers: `mvn license:format -B -ntp`. Wiki pages: `mvn xar:format` and `mvn xar:verify` in
   `markdown-export-ui` (`xwiki-xar-pages` skill).
 
@@ -48,24 +50,24 @@ The user documentation is the [README](README.md) until the extension page on ex
 
 ## Project-Specific Guidelines
 
-- This is an XWiki contrib project. Where the common rules below conflict with the official XWiki development
-  conventions (the `xwiki` plugin's skills and knowledge base, dev.xwiki.org, contrib.xwiki.org), the XWiki
-  conventions take precedence.
+- This is an XWiki contrib project: the official XWiki development practices take precedence over this file as well
+  (see the introduction of `CLAUDE.xwiki_rules.md`).
 - Code in wiki pages: the common rule on separate source files (`CLAUDE.xwiki_rules.md`) applies as follows. Code
   longer than a few lines - page content, the code of JavaScript and style sheet skin extensions (JSX, SSX) and of
   wiki macros - is a file next to the page's XML, inserted by an `INSERT_TEXT` transformation
   (https://dev.xwiki.org/xwiki/bin/view/Community/XARPlugin) in `markdown-export-ui/pom.xml`; the element in the XML
-  stays empty. Short values
-  such as UI extension parameters and titles stay in the XML, and so do translation pages, which Weblate works on.
+  stays empty. Short values such as UI extension parameters and titles stay in the XML, and so do translation pages,
+  which translation tools work on.
   - An XPath that matches nothing only logs `Can't find any node matching the xpath` and the page ships empty: after
     changing a transformation, check the build log for that warning.
   - Name the file after the page and the part it holds, with the extension of its syntax: `<Page>.content.xwiki`,
     `<Page>.macro.xwiki`, `<Page>.ssx.css` or `.less`, `<Page>.jsx.js`.
-  - License header: a block comment in CSS, LESS and JavaScript files (the build checks only `.js`). In wiki syntax
-    files a leading header would be rendered: put it as `##` lines right after the opening `{{velocity ...}}` line,
-    or into a `{{comment}}` macro if the page has no Velocity.
-- Commit messages follow the XWiki convention (`xwiki-pull-request` skill) with the issue key `XWIKI-25872` until the
-  project has its own JIRA project; this replaces the commit message format of the common rules.
+  - License header: as the
+    [Development Practices](https://dev.xwiki.org/xwiki/bin/view/Community/DevelopmentPractices#HCopyrightheaderinsourcefiles)
+    describe (the build checks only `.js`). In wiki syntax files a leading header would be rendered: put the Velocity
+    variant right after the opening `{{velocity ...}}` line, or into a `{{comment}}` macro if the page has no
+    Velocity.
+- Commits use the issue key `XWIKI-25872` until the project has its own JIRA project.
 
 ## Important Implementation Details
 
@@ -76,11 +78,15 @@ The user documentation is the [README](README.md) until the extension page on ex
   (`xwiki-platform-export-pdf-default`), `DocumentDisplayer` (`xwiki-platform-display-api`) and
   `SafeCancelableJobStatus` (`xwiki-commons-job-default`), and the `standard` URL resolvers of
   `xwiki-platform-url-scheme-standard`, by their component hint.
-  Check them when raising the minimal XWiki version.
+  Check them when raising the minimal XWiki version. Contrib extensions must not use core internal packages
+  (`kb/conventions/backward-compatibility.md` of the `xwiki` plugin), so these are a known deviation: add no new ones,
+  ask the core project for public APIs, and replace them once available.
 - Only the user who started an export may get its status and file, since the pages are rendered as this user. Use
   `$services.markdownExport.getJobStatus`, never `$services.job.getJobStatus`, and serve the file through
   `writeMarkdownFile`, never through the URL of its temporary resource (see their Javadoc).
-- Everything outside the `internal` packages is public API; Revapi checks it for compatibility with the last release.
+- Everything outside the `internal` packages is public API, under XWiki's
+  [Backward Compatibility](https://dev.xwiki.org/xwiki/bin/view/Community/DevelopmentPractices#HBackwardCompatibility)
+  rules; Revapi checks it.
 
 ---
 
