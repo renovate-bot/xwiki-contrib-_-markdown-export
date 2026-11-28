@@ -18,6 +18,10 @@ the export dialog. For an overview see the [README](README.md).
 
 ## Setup and Development
 
+AI agents need the `xwiki` Claude Code plugin (`/plugin marketplace add xwiki/xwiki-dev-llm`, then
+`/plugin install xwiki@xwiki-dev-llm`): these instructions rely on its skills, knowledge base and hooks. If its skills
+(e.g. `xwiki-build`) are not available, tell the user before starting any work instead of working without them.
+
 Build from the repository root with `xmvn`, as the `xwiki-build` skill describes.
 
 - Full build with all checks: `xmvn clean install -B -ntp -Pquality`; Checkstyle, Revapi and the Enforcer run in
