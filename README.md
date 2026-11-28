@@ -40,10 +40,10 @@ The pages are rendered as in view mode, so the file contains the output of the m
 * Other Markdown viewers than GitHub's, e.g. GitLab, generate different anchors for some headings.
 * Embedded content such as iframes is lost.
 * Links by URL are recognized as links to exported pages only if they use the host name under which the export runs.
-* Only pages that the content author of `MarkdownExport.WebHome` may view are exported, as with the PDF export and
-  its service page: if a user with fewer rights than the exporting users last changed its content, pages are missing
-  from the file without notice. Have an administrator restore the page, e.g. by upgrading the extension, or by
-  uninstalling and installing it again.
+* Only pages that the content author of `MarkdownExport.Code.ExportService` may view are exported, as with the PDF
+  export and its service page: if a user with fewer rights than the exporting users last changed its content, pages
+  are missing from the file without notice. Have an administrator restore the page, e.g. by upgrading the extension,
+  or by uninstalling and installing it again.
 * All guests count as the same user: a guest who knows the address of another guest's export can download its file.
   Guests only export what guests can view, though.
 

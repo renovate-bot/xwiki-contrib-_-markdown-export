@@ -94,21 +94,21 @@
           <transformations>
             <transformation>
               <action>INSERT_TEXT</action>
-              <file>MarkdownExport/WebHome.xml</file>
+              <file>MarkdownExport/Code/ExportService.xml</file>
               <xpath>/xwikidoc/content</xpath>
-              <content>src/main/resources/MarkdownExport/WebHome.content.xwiki</content>
+              <content>src/main/resources/MarkdownExport/Code/ExportService.content.xwiki</content>
             </transformation>
             <transformation>
               <action>INSERT_TEXT</action>
-              <file>MarkdownExport/WebHome.xml</file>
+              <file>MarkdownExport/Code/ExportFormatUIX.xml</file>
               <xpath>/xwikidoc/object[className='XWiki.StyleSheetExtension']/property/code</xpath>
-              <content>src/main/resources/MarkdownExport/WebHome.ssx.css</content>
+              <content>src/main/resources/MarkdownExport/Code/ExportFormatUIX.ssx.css</content>
             </transformation>
             <transformation>
               <action>INSERT_TEXT</action>
-              <file>MarkdownExport/WebHome.xml</file>
+              <file>MarkdownExport/Code/ExportFormatUIX.xml</file>
               <xpath>/xwikidoc/object[className='XWiki.JavaScriptExtension']/property/code</xpath>
-              <content>src/main/resources/MarkdownExport/WebHome.jsx.js</content>
+              <content>src/main/resources/MarkdownExport/Code/ExportFormatUIX.jsx.js</content>
             </transformation>
           </transformations>
         </configuration>

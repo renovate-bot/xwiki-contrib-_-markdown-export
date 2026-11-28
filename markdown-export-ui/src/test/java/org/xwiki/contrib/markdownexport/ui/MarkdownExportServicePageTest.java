@@ -64,7 +64,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Page tests for the service page {@code MarkdownExport.WebHome} of the export dialog.
+ * Page tests for the service page {@code MarkdownExport.Code.ExportService} of the export dialog.
  *
  * @version $Id$
  */
@@ -74,7 +74,12 @@ import static org.mockito.Mockito.when;
 @ComponentList({ TranslationMacro.class, ListConverter.class })
 class MarkdownExportServicePageTest extends PageTest
 {
-    private static final DocumentReference SERVICE_PAGE = new DocumentReference("xwiki", "MarkdownExport", "WebHome");
+    private static final DocumentReference SERVICE_PAGE =
+        new DocumentReference("xwiki", List.of("MarkdownExport", "Code"), "ExportService");
+
+    // The build inserts the code of the page from its own file when it packages the page.
+    private static final Path SERVICE_PAGE_CONTENT =
+        Path.of("src/main/resources/MarkdownExport/Code/ExportService.content.xwiki");
 
     private static final DocumentReference ALICE = new DocumentReference("xwiki", "Space", "Alice");
 
@@ -200,7 +205,7 @@ class MarkdownExportServicePageTest extends PageTest
 
         JsonNode json = renderJSON("get");
 
-        assertEquals("/xwiki/bin/get/MarkdownExport/WebHome?jobId=markdownexport&jobId=42&download=true",
+        assertEquals("/xwiki/bin/get/MarkdownExport/Code/ExportService?jobId=markdownexport&jobId=42&download=true",
             json.get("downloadURL").asText());
         JsonNode jsonLog = json.get("log");
         assertEquals(0, jsonLog.get("errorCount").asInt());
@@ -344,8 +349,7 @@ class MarkdownExportServicePageTest extends PageTest
     private XWikiDocument loadServicePage() throws Exception
     {
         XWikiDocument page = loadPage(SERVICE_PAGE);
-        // The build inserts the code of the page from its own file when it packages the page.
-        page.setContent(Files.readString(Path.of("src/main/resources/MarkdownExport/WebHome.content.xwiki")));
+        page.setContent(Files.readString(SERVICE_PAGE_CONTENT));
         page.setSyntax(Syntax.XWIKI_2_1);
         this.context.setDoc(page);
         return page;

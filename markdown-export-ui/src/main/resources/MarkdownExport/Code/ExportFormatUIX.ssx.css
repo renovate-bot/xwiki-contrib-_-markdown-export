@@ -18,7 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 
-/* The modal of the Markdown export (see WebHome.jsx.js). */
+/* The modal of the Markdown export (see ExportFormatUIX.jsx.js). */
 .markdown-export-modal .markdown-export-message {
   margin: 1em 0 0;
 }

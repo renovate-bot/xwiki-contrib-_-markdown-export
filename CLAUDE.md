@@ -10,10 +10,11 @@ the export dialog. For an overview see the [README](README.md).
   (`internal.job.MarkdownExportJob`), which writes the file as a temporary resource. `MarkdownExporter` renders the
   pages as in view mode and `PageContentConverter` prepares the rendered XDOM for the `markdown/1.2` renderer of the
   CommonMark Markdown Syntax 1.2 extension (`org.xwiki.contrib.markdown:syntax-markdown-commonmark12`).
-- `markdown-export-ui`: the XAR with the space `MarkdownExport` - the export format (UI extension of
-  `org.xwiki.platform.template.exportFormats`) with its dialog (`WebHome.jsx.js`), which works like the one of the PDF
-  export and uses XWiki's job runner; the service page `MarkdownExport.WebHome` (`WebHome.content.xwiki`), which
-  starts, reports and cancels exports and serves the Markdown file; and the translations.
+- `markdown-export-ui`: the XAR with the technical pages in `MarkdownExport.Code` - the export format
+  `ExportFormatUIX` (UI extension of `org.xwiki.platform.template.exportFormats`) with its dialog
+  (`ExportFormatUIX.jsx.js`), which works like the one of the PDF export and uses XWiki's job runner; the service page
+  `ExportService` (`ExportService.content.xwiki`), which starts, reports and cancels exports and serves the Markdown
+  file; and the translations.
 
 ## Setup and Development
 
@@ -33,8 +34,8 @@ Build from the repository root with `xmvn`, as the `xwiki-build` skill describes
   `xmvn clean install -B -ntp -Pquality -pl markdown-export-api`. The tests use the real `xwiki/2.1` parser,
   `html/5.0` parser and `markdown/1.2` renderer.
 - Page test of the service page in the UI module (`MarkdownExportServicePageTest`, XWiki's `PageTest`): it renders
-  `WebHome.content.xwiki` itself, since the XML of the page is empty until the build inserts the code. Components
-  the page needs beyond `PageTest`'s set go into its `@ComponentList`.
+  `ExportService.content.xwiki` itself, since the XML of the page is empty until the build inserts the code.
+  Components the page needs beyond `PageTest`'s set go into its `@ComponentList`.
 - A functional test of the export dialog is still missing (see *Testing* in `CLAUDE.xwiki_rules.md`).
 - On a development XWiki, on top of the tests: export pages through the export dialog in the browser, and check the
   progress, the cancel button and the downloaded file. Exports of a few pages finish almost at once; select several

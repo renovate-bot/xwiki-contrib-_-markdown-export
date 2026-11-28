@@ -20,14 +20,14 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 -->
 
-<xwikidoc version="1.5" reference="MarkdownExport.Translations" locale="">
-  <web>MarkdownExport</web>
+<xwikidoc version="1.5" reference="MarkdownExport.Code.Translations" locale="">
+  <web>MarkdownExport.Code</web>
   <name>Translations</name>
   <language/>
   <defaultLanguage>en</defaultLanguage>
   <translation>0</translation>
   <creator>xwiki:XWiki.Admin</creator>
-  <parent>Main.WebHome</parent>
+  <parent>MarkdownExport.Code.WebHome</parent>
   <author>xwiki:XWiki.Admin</author>
   <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
   <version>1.1</version>
@@ -59,7 +59,7 @@ markdownExport.failed=Failed to start the export: {0}
 markdownExport.invalidRequest=The request is invalid.
 markdownExport.invalidToken=The request can't be verified. Reload the page and try again.</content>
   <object>
-    <name>MarkdownExport.Translations</name>
+    <name>MarkdownExport.Code.Translations</name>
     <number>0</number>
     <className>XWiki.TranslationDocumentClass</className>
     <guid>8d2f4a17-6c3e-4f0a-b5e9-2a7c1d9e4f30</guid>

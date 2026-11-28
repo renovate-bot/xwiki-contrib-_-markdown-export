@@ -18,8 +18,8 @@
 ## Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
 ## 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 ## ---------------------------------------------------------------------------
-## The page is the service of the Markdown export in the Export menu (see WebHome.jsx.js). With the get action, it
-## handles these requests:
+## The page is the service of the Markdown export in the Export menu (see ExportFormatUIX.jsx.js). With the get
+## action, it handles these requests:
 ## * action=export (POST), with a CSRF token and the pages selected in the export dialog: starts an export;
 ## * action=cancel (POST), with a CSRF token and the job id: cancels an export;
 ## * the job id: the status of an export;
