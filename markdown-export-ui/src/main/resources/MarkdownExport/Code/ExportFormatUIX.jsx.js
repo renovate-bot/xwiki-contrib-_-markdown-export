@@ -251,7 +251,7 @@ require([
     }).removeClass('fade').modal('hide');
   };
 
-  // The current page, when it has no child pages, so that the Export modal has no export tree.
+  // The current page, when it's a terminal page, for which the Export modal has no export tree.
   $('.xwiki-select.xwiki-export-formats').on('xwiki:select:updated', event => {
     const exportFormat = $(event.currentTarget).find('.xwiki-select-option-selected input[name=exportFormat]');
     if (exportFormat.val() === EXPORT_FORMAT_ID && !$('#exportTreeModal').length) {

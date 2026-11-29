@@ -24,8 +24,9 @@ AI agents need the `xwiki` Claude Code plugin (`/plugin marketplace add xwiki/xw
 
 Build from the repository root with `xmvn`, as the `xwiki-build` skill describes.
 
-- Full build with all checks: `xmvn clean install -B -ntp -Pquality`; Checkstyle, Revapi and the Enforcer run in
-  every build, `-Pquality` adds the JaCoCo coverage check (`xwiki-build` skill).
+- Full build with all checks: `xmvn clean install -B -ntp -Pquality,integration-tests,docker -DskipITs`; Checkstyle,
+  Revapi and the Enforcer run in every build, `-Pquality` adds the JaCoCo coverage check (`xwiki-build` skill), the
+  other profiles add the modules of the functional test, which `-DskipITs` builds without running it.
 - Deploy to a development XWiki: install `org.xwiki.contrib.markdownexport:markdown-export-ui` through the Extension
   Manager from the local Maven repository, which the development XWikis use as extension repository. A new build of
   an already installed version is only picked up after uninstalling it, stopping XWiki and deleting its folders
@@ -40,14 +41,18 @@ Build from the repository root with `xmvn`, as the `xwiki-build` skill describes
 - Page test of the service page in the UI module (`MarkdownExportServicePageTest`, XWiki's `PageTest`): it renders
   `ExportService.content.xwiki` itself, since the XML of the page is empty until the build inserts the code.
   Components the page needs beyond `PageTest`'s set go into its `@ComponentList`.
-- A functional test of the export dialog is still missing (see *Testing* in `CLAUDE.xwiki_rules.md`).
+- Functional test: `MarkdownExportIT` in `markdown-export-test/markdown-export-test-docker` exports pages through the
+  export dialog of an XWiki in Docker (`@UITest`), with the page objects of `markdown-export-test-pageobjects`. After
+  the full build, run it as the *Docker ITs* section of the `xwiki-build` skill describes, with
+  `-Pdocker,integration-tests`.
 - On a development XWiki, on top of the tests: export pages through the export dialog in the browser, and check the
   progress, the cancel button and the downloaded file. Exports of a few pages finish almost at once; select several
   spaces to see the progress and to cancel.
 
 ## Code Quality and Verification
 
-- Run the full build with `-Pquality` before committing.
+- Run the full build (see *Setup and Development*) before committing, and the functional test after changes to the
+  export dialog or the service page.
 - Missing license headers: `mvn license:format -B -ntp`. Wiki pages: `mvn xar:format` and `mvn xar:verify` in
   `markdown-export-ui` (`xwiki-xar-pages` skill).
 

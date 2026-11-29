@@ -15,13 +15,13 @@ Export one or more wiki pages to a single Markdown file
 
 ## Usage
 
-Open the *Export* dialog of a page and choose *Markdown*. On a page with child pages, select the pages to export
-in the page tree, as for the PDF export. The export runs in the background, in a dialog that shows its progress and
-lets you cancel it; once it's finished, the browser downloads the Markdown file. Exports run one at a time, so an
-export waits while those other users started before are running. Only the user who started an export gets the file.
-The file is temporary: it's gone after a restart of XWiki. The dialog lists the warnings and errors logged during the
-export, including those of the pages: up to 50 of them, errors taking precedence over warnings. All of them go to the
-server log.
+Open the *Export* dialog of a page and choose *Markdown*. On a page that can have child pages (not a terminal page),
+select the pages to export in the page tree, as for the PDF export. The export runs in the background, in a dialog that
+shows its progress and lets you cancel it; once it's finished, the browser downloads the Markdown file. Exports run one
+at a time, so an export waits while those other users started before are running. Only the user who started an export
+gets the file. The file is temporary: it's gone after a restart of XWiki. The dialog lists the warnings and errors
+logged during the export, including those of the pages: up to 50 of them, errors taking precedence over warnings. All of
+them go to the server log.
 
 The selected pages are exported, in the order of the page tree, to a single Markdown file:
 

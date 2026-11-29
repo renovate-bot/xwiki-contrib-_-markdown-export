@@ -92,4 +92,12 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>integration-tests</id>
+      <modules>
+        <module>markdown-export-test</module>
+      </modules>
+    </profile>
+  </profiles>
 </project>
