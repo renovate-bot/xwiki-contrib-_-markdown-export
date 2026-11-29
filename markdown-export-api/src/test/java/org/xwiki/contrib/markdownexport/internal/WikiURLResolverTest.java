@@ -21,7 +21,6 @@ package org.xwiki.contrib.markdownexport.internal;
 
 import java.util.List;
 
-import jakarta.inject.Named;
 import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -79,11 +78,9 @@ class WikiURLResolverTest
     private Provider<XWikiContext> xcontextProvider;
 
     @MockComponent
-    @Named("standard")
     private ResourceTypeResolver<ExtendedURL> typeResolver;
 
     @MockComponent
-    @Named("standard")
     private ResourceReferenceResolver<ExtendedURL> referenceResolver;
 
     @RegisterExtension

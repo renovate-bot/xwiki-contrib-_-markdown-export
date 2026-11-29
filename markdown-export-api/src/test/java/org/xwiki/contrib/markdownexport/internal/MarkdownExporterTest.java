@@ -63,8 +63,8 @@ import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.url.ExtendedURL;
-import org.xwiki.url.internal.standard.StandardExtendedURLResourceReferenceResolver;
-import org.xwiki.url.internal.standard.StandardExtendedURLResourceTypeResolver;
+import org.xwiki.url.internal.DefaultResourceReferenceResolver;
+import org.xwiki.url.internal.DefaultResourceTypeResolver;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -98,8 +98,8 @@ import static org.mockito.Mockito.when;
     ConfiguredDocumentDisplayer.class,
     DefaultContextualLocalizationManager.class,
     DefaultJobProgressManager.class,
-    StandardExtendedURLResourceTypeResolver.class,
-    StandardExtendedURLResourceReferenceResolver.class
+    DefaultResourceTypeResolver.class,
+    DefaultResourceReferenceResolver.class
 })
 class MarkdownExporterTest
 {
@@ -131,11 +131,9 @@ class MarkdownExporterTest
 
     // The URL resolution of the wiki, which needs the configuration of a wiki, and which the tests don't use.
     @MockComponent
-    @Named("standard")
     private ResourceTypeResolver<ExtendedURL> urlTypeResolver;
 
     @MockComponent
-    @Named("standard")
     private ResourceReferenceResolver<ExtendedURL> urlReferenceResolver;
 
     @MockComponent

@@ -88,8 +88,7 @@ The user documentation is the [README](README.md) until the extension page on ex
 - It uses internal XWiki classes, which have no compatibility guarantee: `DocumentSelectionResolver` and
   `XWikiContextContextStore` (oldcore), `NavigationTreeDocumentReferenceComparator`
   (`xwiki-platform-export-pdf-default`), `DocumentDisplayer` (`xwiki-platform-display-api`) and
-  `SafeCancelableJobStatus` (`xwiki-commons-job-default`), and the `standard` URL resolvers of
-  `xwiki-platform-url-scheme-standard`, by their component hint.
+  `SafeCancelableJobStatus` (`xwiki-commons-job-default`).
   Check them when raising the minimal XWiki version. Contrib extensions must not use core internal packages
   (`kb/conventions/backward-compatibility.md` of the `xwiki` plugin), so these are a known deviation: add no new ones,
   ask the core project for public APIs, and replace them once available.

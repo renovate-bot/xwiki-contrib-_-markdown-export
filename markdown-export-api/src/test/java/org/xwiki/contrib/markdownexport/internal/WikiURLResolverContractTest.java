@@ -43,6 +43,8 @@ import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.url.URLConfiguration;
+import org.xwiki.url.internal.DefaultResourceReferenceResolver;
+import org.xwiki.url.internal.DefaultResourceTypeResolver;
 import org.xwiki.url.internal.DefaultStringResourceTypeResolver;
 import org.xwiki.url.internal.GenericResourceReferenceResolver;
 import org.xwiki.url.internal.GenericStringResourceTypeResolver;
@@ -65,14 +67,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Checks {@link WikiURLResolver} against the standard URL scheme of XWiki, with its configuration as in XWiki's own
- * integration test of the scheme.
+ * Checks {@link WikiURLResolver} against the URL resolution of XWiki, configured with the standard URL scheme as in
+ * XWiki's own integration test of the scheme.
  *
  * @version $Id$
  */
 @ComponentTest
 @ComponentList({
     WikiURLResolver.class,
+    DefaultResourceTypeResolver.class,
+    DefaultResourceReferenceResolver.class,
     GenericResourceReferenceResolver.class,
     StandardExtendedURLResourceTypeResolver.class,
     StandardExtendedURLResourceReferenceResolver.class,

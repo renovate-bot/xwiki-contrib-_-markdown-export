@@ -24,7 +24,6 @@ import java.net.URL;
 import java.util.Map;
 
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 
@@ -50,8 +49,9 @@ import com.xpn.xwiki.XWikiContext;
 /**
  * Resolves the URLs in the rendered content of a page, e.g. in the HTML that macros produce: relative URLs to absolute
  * ones, and URLs of the wiki to the pages they display. The URLs of the wiki are resolved like XWiki resolves the URLs
- * of requests, with the standard URL scheme; XWiki's {@code resource/standardURL} entity reference resolver isn't used
- * because it falls back to taking a URL that doesn't display a page for a page reference.
+ * of requests, with the URL scheme configured in {@code xwiki.properties} ({@code url.format}); XWiki's
+ * {@code resource/standardURL} entity reference resolver isn't used because it falls back to taking a URL that doesn't
+ * display a page for a page reference.
  *
  * @version $Id$
  * @since 1.0.0
@@ -77,11 +77,9 @@ public class WikiURLResolver
     private Provider<XWikiContext> xcontextProvider;
 
     @Inject
-    @Named("standard")
     private ResourceTypeResolver<ExtendedURL> typeResolver;
 
     @Inject
-    @Named("standard")
     private ResourceReferenceResolver<ExtendedURL> referenceResolver;
 
     @Inject
@@ -109,8 +107,8 @@ public class WikiURLResolver
      * @param url an absolute URL in the rendered content of the given page
      * @param page the page
      * @return the page that the URL displays, or {@code null} if it doesn't display a page, or isn't on the server of
-     *         the given page; like XWiki when it serves a URL, the standard URL scheme takes a URL whose resource type
-     *         it doesn't know, e.g. {@code /xwiki/unknown/x}, for a page
+     *         the given page; like XWiki when it serves a URL, the standard URL scheme (XWiki's default) takes a URL
+     *         whose resource type it doesn't know, e.g. {@code /xwiki/unknown/x}, for a page
      */
     public PageURL getPageURL(String url, DocumentReference page)
     {

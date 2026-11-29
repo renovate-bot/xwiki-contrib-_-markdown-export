@@ -22,7 +22,6 @@ package org.xwiki.contrib.markdownexport.internal;
 import java.util.List;
 import java.util.Map;
 
-import jakarta.inject.Named;
 import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -75,8 +74,8 @@ import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.url.ExtendedURL;
-import org.xwiki.url.internal.standard.StandardExtendedURLResourceReferenceResolver;
-import org.xwiki.url.internal.standard.StandardExtendedURLResourceTypeResolver;
+import org.xwiki.url.internal.DefaultResourceReferenceResolver;
+import org.xwiki.url.internal.DefaultResourceTypeResolver;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -102,8 +101,8 @@ import static org.mockito.Mockito.when;
     XWikiLinkLabelGenerator.class,
     DefaultLinkLabelGenerator.class,
     XWikiContextProvider.class,
-    StandardExtendedURLResourceTypeResolver.class,
-    StandardExtendedURLResourceReferenceResolver.class
+    DefaultResourceTypeResolver.class,
+    DefaultResourceReferenceResolver.class
 })
 class LinkConverterTest
 {
@@ -135,11 +134,9 @@ class LinkConverterTest
     private Provider<XWikiContext> xcontextProvider;
 
     @MockComponent
-    @Named("standard")
     private ResourceTypeResolver<ExtendedURL> urlTypeResolver;
 
     @MockComponent
-    @Named("standard")
     private ResourceReferenceResolver<ExtendedURL> urlReferenceResolver;
 
     @RegisterExtension

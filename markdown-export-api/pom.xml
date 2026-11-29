@@ -82,7 +82,7 @@
       <artifactId>xwiki-platform-resource-temporary</artifactId>
       <version>${platform.version}</version>
     </dependency>
-    <!-- Used to find the pages that URLs in the rendered pages point to, with the standard URL scheme of XWiki. -->
+    <!-- Used to find the pages that URLs in the rendered pages point to, with the configured URL scheme. -->
     <dependency>
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-url-api</artifactId>
@@ -90,10 +90,11 @@
     </dependency>
     <dependency>
       <groupId>org.xwiki.platform</groupId>
-      <artifactId>xwiki-platform-url-scheme-standard</artifactId>
+      <artifactId>xwiki-platform-url-default</artifactId>
       <version>${platform.version}</version>
       <scope>runtime</scope>
     </dependency>
+    <!-- The entity resource references (org.xwiki.resource.entity), which the resolvers return. -->
     <dependency>
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-resource-default</artifactId>
@@ -133,10 +134,10 @@
       <version>${commons.version}</version>
       <scope>test</scope>
     </dependency>
-    <!-- The URL resolution of XWiki, which the contract test of the URL resolver uses. -->
+    <!-- The standard URL scheme of XWiki, which the contract test of the URL resolver uses. -->
     <dependency>
       <groupId>org.xwiki.platform</groupId>
-      <artifactId>xwiki-platform-url-default</artifactId>
+      <artifactId>xwiki-platform-url-scheme-standard</artifactId>
       <version>${platform.version}</version>
       <scope>test</scope>
     </dependency>
