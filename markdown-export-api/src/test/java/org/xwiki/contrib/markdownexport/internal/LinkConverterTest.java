@@ -22,6 +22,7 @@ package org.xwiki.contrib.markdownexport.internal;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.inject.Named;
 import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mock;
 import org.xwiki.bridge.DocumentAccessBridge;
+import org.xwiki.bridge.SkinAccessBridge;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
@@ -47,7 +49,9 @@ import org.xwiki.rendering.block.TableRowBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.block.XDOM;
 import org.xwiki.rendering.block.match.ClassBlockMatcher;
+import org.xwiki.rendering.internal.renderer.DefaultAttachmentURILabelGenerator;
 import org.xwiki.rendering.internal.renderer.DefaultLinkLabelGenerator;
+import org.xwiki.rendering.internal.renderer.XWikiAttachmentURILabelGenerator;
 import org.xwiki.rendering.internal.renderer.XWikiLinkLabelGenerator;
 import org.xwiki.rendering.internal.resolver.DefaultResourceReferenceEntityReferenceResolver;
 import org.xwiki.rendering.listener.MetaData;
@@ -62,6 +66,7 @@ import org.xwiki.rendering.renderer.BlockRenderer;
 import org.xwiki.rendering.renderer.printer.DefaultWikiPrinter;
 import org.xwiki.rendering.renderer.printer.WikiPrinter;
 import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
+import org.xwiki.rendering.renderer.reference.link.URILabelGenerator;
 import org.xwiki.resource.ResourceReferenceResolver;
 import org.xwiki.resource.ResourceTypeResolver;
 import org.xwiki.resource.entity.EntityResourceAction;
@@ -77,6 +82,7 @@ import org.xwiki.url.ExtendedURL;
 import org.xwiki.url.internal.DefaultResourceReferenceResolver;
 import org.xwiki.url.internal.DefaultResourceTypeResolver;
 
+import com.xpn.xwiki.DefaultSkinAccessBridge;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.DefaultDocumentAccessBridge;
@@ -98,6 +104,9 @@ import static org.mockito.Mockito.when;
 @AllComponents(excludes = {
     DefaultResourceReferenceEntityReferenceResolver.class,
     DefaultDocumentAccessBridge.class,
+    DefaultSkinAccessBridge.class,
+    DefaultAttachmentURILabelGenerator.class,
+    XWikiAttachmentURILabelGenerator.class,
     XWikiLinkLabelGenerator.class,
     DefaultLinkLabelGenerator.class,
     XWikiContextProvider.class,
@@ -129,6 +138,13 @@ class LinkConverterTest
 
     @MockComponent
     private LinkLabelGenerator linkLabelGenerator;
+
+    @MockComponent
+    private SkinAccessBridge skinAccessBridge;
+
+    @MockComponent
+    @Named("attach")
+    private URILabelGenerator attachmentLabelGenerator;
 
     @MockComponent
     private Provider<XWikiContext> xcontextProvider;
@@ -286,6 +302,50 @@ class LinkConverterTest
         convert(xdom);
 
         assertEquals("![Logo](" + DOWNLOAD_URL + "logo.png)", toMarkdown(xdom));
+    }
+
+    @Test
+    void labelImageWithoutAlternativeText() throws Exception
+    {
+        // As in the HTML of the image, rather than with the URL that replaces the reference.
+        AttachmentResourceReference reference = new AttachmentResourceReference("Target.Page@logo.png");
+        XDOM xdom = withBase(new ImageBlock(reference, false));
+        AttachmentReference logo = new AttachmentReference("logo.png", TARGET_DOCUMENT);
+        resolve("Target.Page@logo.png", BASE, EntityType.ATTACHMENT, logo);
+        when(this.documentAccessBridge.getAttachmentURL(logo, null, true)).thenReturn(DOWNLOAD_URL + "logo.png");
+        when(this.attachmentLabelGenerator.generateLabel(reference)).thenReturn("logo.png");
+
+        convert(xdom);
+
+        assertEquals("![logo.png](" + DOWNLOAD_URL + "logo.png)", toMarkdown(xdom));
+    }
+
+    @Test
+    void keepEmptyAlternativeTextOfImage() throws Exception
+    {
+        // E.g. a decorative image in the HTML of a macro.
+        XDOM xdom = withBase(new ImageBlock(new ResourceReference("/xwiki/resources/icons/xwiki/noavatar.png",
+            ResourceType.PATH), false, Map.of("alt", "")));
+
+        convert(xdom);
+
+        ImageBlock image = xdom.getFirstBlock(new ClassBlockMatcher(ImageBlock.class), Block.Axes.DESCENDANT);
+        assertEquals(ResourceType.URL, image.getReference().getType());
+        assertEquals(Map.of("alt", ""), image.getParameters());
+    }
+
+    @Test
+    void convertIconImage() throws Exception
+    {
+        // E.g. the image that the icon transformation puts in place of (/).
+        XDOM xdom = withBase(new WordBlock("allowed"), new SpaceBlock(),
+            new ImageBlock(new ResourceReference("accept", ResourceType.ICON), true));
+        when(this.skinAccessBridge.getIconURL("accept")).thenReturn("/xwiki/resources/icons/silk/accept.png?v=1");
+
+        convert(xdom);
+
+        assertEquals("allowed ![accept](https://www.example.org/xwiki/resources/icons/silk/accept.png?v=1)",
+            toMarkdown(xdom));
     }
 
     @Test

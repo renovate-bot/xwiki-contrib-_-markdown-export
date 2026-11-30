@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mock;
 import org.xwiki.bridge.DocumentAccessBridge;
+import org.xwiki.bridge.SkinAccessBridge;
 import org.xwiki.contrib.markdownexport.internal.WikiURLResolver.PageURL;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
@@ -72,6 +73,9 @@ class WikiURLResolverTest
     private WikiURLResolver resolver;
 
     @MockComponent
+    private SkinAccessBridge skinAccessBridge;
+
+    @MockComponent
     private DocumentAccessBridge documentAccessBridge;
 
     @MockComponent
@@ -110,6 +114,15 @@ class WikiURLResolverTest
         assertEquals("https://www.example.org/xwiki/bin/view/Space/Other#HDetails",
             this.resolver.getAbsoluteURL("Other#HDetails", PAGE));
         assertEquals("https://www.xwiki.org/", this.resolver.getAbsoluteURL("https://www.xwiki.org/", PAGE));
+    }
+
+    @Test
+    void getIconURL()
+    {
+        when(this.skinAccessBridge.getIconURL("accept")).thenReturn("/xwiki/resources/icons/silk/accept.png?v=1");
+
+        assertEquals("https://www.example.org/xwiki/resources/icons/silk/accept.png?v=1",
+            this.resolver.getIconURL("accept", PAGE));
     }
 
     @Test

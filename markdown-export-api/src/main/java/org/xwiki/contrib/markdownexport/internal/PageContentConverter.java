@@ -50,6 +50,9 @@ public class PageContentConverter
     private BlockRenderer plainTextRenderer;
 
     @Inject
+    private IconConverter iconConverter;
+
+    @Inject
     private HTMLConverter htmlConverter;
 
     @Inject
@@ -66,20 +69,23 @@ public class PageContentConverter
 
     /**
      * @param documentReference the page
-     * @param title the rendered title of the page
+     * @param title the rendered title of the page, modified in place
      * @param content the rendered content of the page, modified in place
      * @param internalLinks the pages of the export and the links to them, where the headings of the page are
      *            registered
      */
-    public void convert(DocumentReference documentReference, List<Block> title, XDOM content,
-        InternalLinks internalLinks)
+    public void convert(DocumentReference documentReference, XDOM title, XDOM content, InternalLinks internalLinks)
     {
-        // HTML first, since it can contain headings, code and links.
+        // Icons first, so that the text of the title and of the headings, which their anchors are generated from,
+        // contains their symbols.
+        this.iconConverter.convert(title);
+        this.iconConverter.convert(content);
+        // HTML before the rest, since it can contain headings, code and links.
         this.htmlConverter.convert(content, documentReference);
         this.headingNormalizer.normalize(content);
         // The heading anchors are generated from the text of the headings, before code becomes code macro calls,
         // which have no text.
-        internalLinks.addPageTitle(documentReference, toPlainText(title));
+        internalLinks.addPageTitle(documentReference, toPlainText(title.getChildren()));
         for (HeaderBlock heading : content.<HeaderBlock>getBlocks(new ClassBlockMatcher(HeaderBlock.class),
             Block.Axes.DESCENDANT)) {
             internalLinks.addHeading(documentReference, heading.getId(), toPlainText(heading.getChildren()));

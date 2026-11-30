@@ -31,6 +31,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.bridge.DocumentAccessBridge;
+import org.xwiki.bridge.SkinAccessBridge;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.resource.CreateResourceReferenceException;
@@ -47,11 +48,11 @@ import org.xwiki.url.ExtendedURL;
 import com.xpn.xwiki.XWikiContext;
 
 /**
- * Resolves the URLs in the rendered content of a page, e.g. in the HTML that macros produce: relative URLs to absolute
- * ones, and URLs of the wiki to the pages they display. The URLs of the wiki are resolved like XWiki resolves the URLs
- * of requests, with the URL scheme configured in {@code xwiki.properties} ({@code url.format}); XWiki's
- * {@code resource/standardURL} entity reference resolver isn't used because it falls back to taking a URL that doesn't
- * display a page for a page reference.
+ * Resolves the URLs in the rendered content of a page, e.g. in the HTML that macros produce: relative URLs to
+ * absolute ones, and URLs of the wiki to the pages they display; and gives the URLs of icons. The URLs of the wiki
+ * are resolved like XWiki resolves the URLs of requests, with the URL scheme configured in {@code xwiki.properties}
+ * ({@code url.format}); XWiki's {@code resource/standardURL} entity reference resolver isn't used because it falls
+ * back to taking a URL that doesn't display a page for a page reference.
  *
  * @version $Id$
  * @since 1.0.0
@@ -72,6 +73,9 @@ public class WikiURLResolver
 
     @Inject
     private DocumentAccessBridge documentAccessBridge;
+
+    @Inject
+    private SkinAccessBridge skinAccessBridge;
 
     @Inject
     private Provider<XWikiContext> xcontextProvider;
@@ -101,6 +105,17 @@ public class WikiURLResolver
                 ExceptionUtils.getRootCauseMessage(e));
             return null;
         }
+    }
+
+    /**
+     * @param iconName the name of an icon, e.g. {@code accept}, as in the images that the icon transformation puts in
+     *            place of {@code (/)}
+     * @param page the page that shows the icon
+     * @return the absolute URL of the icon, as in the page in view mode, or {@code null} if it can't be resolved
+     */
+    public String getIconURL(String iconName, DocumentReference page)
+    {
+        return getAbsoluteURL(this.skinAccessBridge.getIconURL(iconName), page);
     }
 
     /**

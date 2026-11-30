@@ -19,7 +19,9 @@
  */
 package org.xwiki.contrib.markdownexport.internal;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.inject.Inject;
@@ -50,11 +52,11 @@ import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
 
 /**
- * Replaces the references to wiki pages and attachments and the relative URLs in links and images, since Markdown has
- * no syntax for wiki references, and the Markdown file has no URL that relative URLs could be relative to. Links to
- * exported pages, whether they are wiki references or URLs, point to their headings in the export (see
- * {@link InternalLinks}); the other references become absolute URLs, so that they keep working outside the wiki. Other
- * references, such as URLs of other servers, are kept.
+ * Replaces the references to wiki pages, attachments and icons and the relative URLs in links and images, since
+ * Markdown has no syntax for wiki references, and the Markdown file has no URL that relative URLs could be relative
+ * to. Links to exported pages, whether they are wiki references or URLs, point to their headings in the export (see
+ * {@link InternalLinks}); the other references become absolute URLs, so that they keep working outside the wiki.
+ * Other references, such as URLs of other servers, are kept.
  *
  * @version $Id$
  * @since 1.0.0
@@ -71,6 +73,8 @@ public class LinkConverter
 
     private static final Set<ResourceType> URL_TYPES = Set.of(ResourceType.URL, ResourceType.PATH);
 
+    private static final String ALTERNATIVE_TEXT = "alt";
+
     @Inject
     private EntityReferenceResolver<ResourceReference> resourceReferenceResolver;
 
@@ -79,6 +83,9 @@ public class LinkConverter
 
     @Inject
     private DocumentAccessBridge documentAccessBridge;
+
+    @Inject
+    private AlternativeTextGenerator alternativeTextGenerator;
 
     @Inject
     private LinkLabelGenerator linkLabelGenerator;
@@ -102,16 +109,10 @@ public class LinkConverter
         // Images first, since they can be the label of a link.
         for (ImageBlock image : content.<ImageBlock>getBlocks(new ClassBlockMatcher(ImageBlock.class),
             Block.Axes.DESCENDANT)) {
-            ResourceReference reference = withBase(image.getReference(), getBase(image, defaultBase));
-            String url = null;
-            if (ATTACHMENT_TYPES.contains(reference.getType())) {
-                url = getAttachmentURL(reference);
-            } else if (ResourceType.PATH.equals(reference.getType())) {
-                url = this.urlResolver.getAbsoluteURL(reference.getReference(), documentReference);
-            }
+            String url = getImageURL(withBase(image.getReference(), getBase(image, defaultBase)), documentReference);
             if (url != null) {
                 image.getParent().replaceChild(new ImageBlock(new ResourceReference(url, ResourceType.URL),
-                    image.isFreeStandingURI(), image.getId(), image.getParameters()), image);
+                    image.isFreeStandingURI(), image.getId(), getImageParameters(image)), image);
             }
         }
 
@@ -198,6 +199,35 @@ public class LinkConverter
         }
         return this.markdownFragments.toBlock(
             String.format("[%s][%s]", markdownLabel, internalLinks.getReference(target, anchor, url)));
+    }
+
+    /**
+     * @return the absolute URL of the given image, or {@code null} if the image keeps its reference, e.g. a URL
+     */
+    private String getImageURL(ResourceReference reference, DocumentReference documentReference)
+    {
+        String url = null;
+        if (ATTACHMENT_TYPES.contains(reference.getType())) {
+            url = getAttachmentURL(reference);
+        } else if (ResourceType.PATH.equals(reference.getType())) {
+            url = this.urlResolver.getAbsoluteURL(reference.getReference(), documentReference);
+        } else if (ResourceType.ICON.equals(reference.getType())) {
+            url = this.urlResolver.getIconURL(reference.getReference(), documentReference);
+        }
+        return url;
+    }
+
+    /**
+     * @return the parameters of the given image, with the alternative text that XWiki's HTML gives an image without
+     *         one, e.g. the name of an attachment, rather than the URL that replaces its reference
+     */
+    private Map<String, String> getImageParameters(ImageBlock image)
+    {
+        Map<String, String> parameters = new HashMap<>(image.getParameters());
+        if (!parameters.containsKey(ALTERNATIVE_TEXT)) {
+            parameters.put(ALTERNATIVE_TEXT, this.alternativeTextGenerator.generate(image.getReference()));
+        }
+        return parameters;
     }
 
     private String getAttachmentURL(ResourceReference reference)

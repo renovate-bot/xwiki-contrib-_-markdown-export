@@ -43,15 +43,21 @@ import org.xwiki.localization.internal.DefaultContextualLocalizationManager;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceResolver;
+import org.xwiki.rendering.block.Block;
+import org.xwiki.rendering.block.HeaderBlock;
+import org.xwiki.rendering.block.ImageBlock;
 import org.xwiki.rendering.block.LinkBlock;
+import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.SpaceBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.block.XDOM;
 import org.xwiki.rendering.internal.renderer.DefaultLinkLabelGenerator;
 import org.xwiki.rendering.internal.renderer.XWikiLinkLabelGenerator;
 import org.xwiki.rendering.internal.resolver.DefaultResourceReferenceEntityReferenceResolver;
+import org.xwiki.rendering.listener.HeaderLevel;
 import org.xwiki.rendering.listener.reference.DocumentResourceReference;
 import org.xwiki.rendering.listener.reference.ResourceReference;
+import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.parser.Parser;
 import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
 import org.xwiki.rendering.syntax.Syntax;
@@ -166,6 +172,16 @@ class MarkdownExporterTest
     }
 
     @Test
+    void writeIconsAsTheirSymbols() throws Exception
+    {
+        // The icons that XWiki's icon transformation puts in place of (/), in the title and in the content.
+        mockDocument(ALICE, List.of(new WordBlock("Status"), new SpaceBlock(), icon("accept")), new XDOM(
+            List.of(new ParagraphBlock(List.of(new WordBlock("Allowed"), new SpaceBlock(), icon("accept"))))));
+
+        assertEquals("# Status (/)\n\nAllowed (/)", export(List.of(ALICE)));
+    }
+
+    @Test
     void reportProgressPerPage() throws Exception
     {
         mockDocument(ALICE, "Alice", "Text A");
@@ -245,6 +261,26 @@ class MarkdownExporterTest
     }
 
     @Test
+    void generateAnchorsWithSymbolsOfIcons() throws Exception
+    {
+        // The symbol of the icon, "(y)", is part of the text that the anchor of the heading is generated from.
+        DocumentResourceReference reference = new DocumentResourceReference("Bob");
+        reference.setAnchor("HDone");
+        XDOM content = parse("See");
+        content.getChildren().get(0).addChildren(List.of(new SpaceBlock(),
+            new LinkBlock(List.of(new WordBlock("done")), reference, false)));
+        mockDocument(ALICE, "Alice", content);
+        mockDocument(BOB, "Bob", new XDOM(List.of(new HeaderBlock(
+            List.of(new WordBlock("Done"), new SpaceBlock(), icon("thumb_up")), HeaderLevel.LEVEL1, "HDone"))));
+        when(this.resourceReferenceResolver.resolve(argThat(resourceReference -> resourceReference != null
+            && "Bob".equals(resourceReference.getReference())), eq(EntityType.DOCUMENT))).thenReturn(BOB);
+        when(this.documentAccessBridge.getDocumentReference(BOB)).thenReturn(BOB);
+
+        assertEquals("# Alice\n\nSee [done][export-link-1]\n\n# Bob\n\n## Done (y)\n\n"
+            + "[export-link-1]: #done-y", export(List.of(ALICE, BOB)));
+    }
+
+    @Test
     void exportNothing() throws Exception
     {
         assertEquals("", export(List.of()));
@@ -270,6 +306,11 @@ class MarkdownExporterTest
 
     private void mockDocument(DocumentReference reference, String title, XDOM content) throws Exception
     {
+        mockDocument(reference, List.of(new WordBlock(title)), content);
+    }
+
+    private void mockDocument(DocumentReference reference, List<Block> title, XDOM content) throws Exception
+    {
         XWikiDocument document = mock(XWikiDocument.class);
         XWikiDocument translatedDocument = mock(XWikiDocument.class);
         when(this.xwiki.getDocument(reference, this.xcontext)).thenReturn(document);
@@ -280,7 +321,12 @@ class MarkdownExporterTest
             .thenReturn(content);
         when(this.documentDisplayer.display(eq(translatedDocument),
             argThat(parameters -> isViewDisplay(parameters) && parameters.isTitleDisplayed())))
-            .thenReturn(new XDOM(List.of(new WordBlock(title))));
+            .thenReturn(new XDOM(title));
+    }
+
+    private static ImageBlock icon(String name)
+    {
+        return new ImageBlock(new ResourceReference(name, ResourceType.ICON), true);
     }
 
     private static boolean isViewDisplay(DocumentDisplayerParameters parameters)

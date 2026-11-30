@@ -100,6 +100,12 @@
       <artifactId>xwiki-platform-resource-default</artifactId>
       <version>${platform.version}</version>
     </dependency>
+    <!-- The configuration of the icon transformation, whose symbols the icons are written as. -->
+    <dependency>
+      <groupId>org.xwiki.rendering</groupId>
+      <artifactId>xwiki-rendering-transformation-icon</artifactId>
+      <version>${rendering.version}</version>
+    </dependency>
     <!-- Used to convert the HTML produced by macros. -->
     <dependency>
       <groupId>org.xwiki.rendering</groupId>

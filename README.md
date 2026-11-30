@@ -27,7 +27,10 @@ The selected pages are exported, in the order of the page tree, to a single Mark
 
 * Each page starts with its title as a level 1 heading; the headings of the page content start at level 2.
 * Links to exported pages and their headings, by reference or by URL, point to the headings in the file, using the
-  anchors GitHub generates. Other links and images to wiki pages and attachments, and relative URLs, point to the wiki.
+  anchors GitHub generates. Other links and images to wiki pages, attachments and icons without a symbol (see below),
+  and relative URLs point to the wiki.
+* The icons that XWiki shows in place of symbols such as `(/)`, `(!)` or `(x)` are written as these symbols, as
+  configured for the icon transformation (`rendering.transformation.icon.mappings`).
 * Code macros and verbatim text become Markdown code, message boxes (info, warning, error, success) become block
   quotes, and HTML produced by macros is converted to Markdown.
 
@@ -37,6 +40,8 @@ The pages are rendered as in view mode, so the file contains the output of the m
 
 * With the CommonMark Markdown Syntax 1.2 extension 8.9.x, tables with header cells in the first column and list items
   containing several blocks are written incorrectly (MARKDOWN-97, MARKDOWN-111, fixed for 8.10.0).
+* With the CommonMark Markdown Syntax 1.2 extension 8.9.x, `*` in text is not escaped (MARKDOWN-94, fixed but not
+  released yet): text such as `a*b*c`, or two `(*)` symbols in a paragraph, becomes emphasis.
 * Other Markdown viewers than GitHub's, e.g. GitLab, generate different anchors for some headings.
 * Embedded content such as iframes is lost.
 * Links by URL are recognized as links to exported pages only if they use the host name under which the export runs.

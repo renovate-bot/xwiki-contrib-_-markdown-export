@@ -1,6 +1,8 @@
+org.xwiki.contrib.markdownexport.internal.AlternativeTextGenerator
 org.xwiki.contrib.markdownexport.internal.CodeBlockConverter
 org.xwiki.contrib.markdownexport.internal.HeadingNormalizer
 org.xwiki.contrib.markdownexport.internal.HTMLConverter
+org.xwiki.contrib.markdownexport.internal.IconConverter
 org.xwiki.contrib.markdownexport.internal.job.MarkdownExportJob
 org.xwiki.contrib.markdownexport.internal.job.MarkdownExportRequestFactory
 org.xwiki.contrib.markdownexport.internal.LinkConverter

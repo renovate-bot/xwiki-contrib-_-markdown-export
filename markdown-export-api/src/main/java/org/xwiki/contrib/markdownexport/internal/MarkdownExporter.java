@@ -138,7 +138,7 @@ public class MarkdownExporter
         parameters.setTitleDisplayed(true);
         XDOM title = this.documentDisplayer.display(document, parameters);
 
-        this.pageContentConverter.convert(documentReference, title.getChildren(), content, internalLinks);
+        this.pageContentConverter.convert(documentReference, title, content, internalLinks);
 
         List<Block> blocks = new ArrayList<>();
         blocks.add(new HeaderBlock(title.getChildren(), HeaderLevel.LEVEL1));
