@@ -38,16 +38,26 @@ knowledge base of the `xwiki` Claude Code plugin summarize them. The rules below
   with a valid CSRF token (`$services.csrf.isTokenValid(...)`), and only after an explicit
   confirmation step where the change is destructive or affects many pages.
 - **Escape everything that reaches the output**, with the escaping for the exact place it ends up
-  in (HTML, JavaScript, wiki syntax, link labels, ...), as the Security guide describes. Values
-  from a request or from page content are never trusted.
-- **Bind query parameters**, as the Security guide describes. `_` and `%` are legal in page
-  names but wildcards in a `LIKE` pattern, so re-check a prefix match on the result.
+  in, as the Security guide describes. Values from a request, from page content or from
+  translations are never trusted.
+  - HTML text and attributes: `$escapetool.xml`, not `$escapetool.html`, which leaves the single
+    quote. An attribute with a special meaning, such as `href`, also needs
+    `$services.html.isAttributeSafe($element, $attribute, $value)`: an escaped `javascript:` URL
+    still runs.
+  - JavaScript strings: `$escapetool.javascript`, or `$escapetool.json` for a JSON value. Never
+    insert a Velocity value into a JavaScript template literal, which no escaping tool supports.
+  - Wiki syntax: `$services.rendering.escape($value, 'xwiki/2.1')`, twice in a link label, which
+    is parsed twice.
+  - Never `#evaluate` a value a user can control: no escaping makes it safe.
+- **Bind query parameters** instead of escaping them with `$escapetool.sql`, as the Security
+  guide describes. `_` and `%` are legal in page names but wildcards in a `LIKE` pattern, so
+  re-check a prefix match on the result.
 - Save through the document API, which keeps rights checks in place. Check rights yourself as
   well, so pages the user may not change are reported rather than failing silently; script
   services check the rights of the context author as well as those of the user (Security guide).
 - Do not query or modify the database directly.
 
-### Frontend (JavaScript, CSS, LESS)
+### Frontend (HTML, JavaScript, CSS, LESS)
 - **Centralize styling** in a style sheet skin extension (`XWiki.SSX`), following the
   [HTML & CSS Code Style](https://dev.xwiki.org/xwiki/bin/view/Community/CodeStyle/XhtmlCssCodeStyle/): no inline
   styles, and colors and font weights from the variables of the color theme. Extract other shared
@@ -62,8 +72,20 @@ knowledge base of the `xwiki` Claude Code plugin summarize them. The rules below
 - Use XWiki's UI building blocks where they exist (LiveData, the icon theme via
   `$services.icon`, UI extension points, modal and notification APIs) instead of reimplementing
   them.
-- Markup follows the
-  [accessibility rules](https://dev.xwiki.org/xwiki/bin/view/Community/Accessibility/DevelopmentRules/).
+- Markup meets WCAG 2.2 level AA, to which XWiki has committed
+  ([Accessibility](https://dev.xwiki.org/xwiki/bin/view/Community/Accessibility/)). Its
+  [Development Rules](https://dev.xwiki.org/xwiki/bin/view/Community/Accessibility/DevelopmentRules/)
+  add rules the automated tests can't check. Easy to miss:
+  - Every icon has a text alternative, which may be visually hidden (Development Rules). An
+    image gets an `alt` text, `alt=""` if it is decorative; without one, `[[image:...]]` takes
+    the file name (WCAG 1.1.1).
+  - Targets for pointer input are at least 24 by 24 CSS pixels (`@target-size-minimum`,
+    `var(--target-size-minimum)`), better 44 by 44 (`@target-size-recommended`,
+    `var(--target-size-recommended)`), with the exceptions the Development Rules list.
+  - Every form field has an associated label (`<label for>`, in XWiki's `<dl>` forms inside the
+    `<dt>`). A term without one, such as the wiki syntax `; term`, is not a label, and neither is
+    a prompt in the `value` (WCAG 1.3.1, 4.1.2).
+  - Information is never conveyed by color alone (WCAG 1.4.1).
 
 ### Wiki Pages in the XAR
 - Edit the `.xml` pages under `src/main/resources` as the `xwiki-xar-pages` skill describes
