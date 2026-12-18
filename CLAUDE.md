@@ -79,7 +79,7 @@ The user documentation is the [README](README.md) until the extension page on ex
     describe (the build checks only `.js`). In wiki syntax files a leading header would be rendered: put the Velocity
     variant right after the opening `{{velocity ...}}` line, or into a `{{comment}}` macro if the page has no
     Velocity.
-- Commits use the issue key `XWIKI-25872` until the project has its own JIRA project.
+- Commits use issue keys of the JIRA project `MDEXPORT` (see the README).
 
 ## Important Implementation Details
 

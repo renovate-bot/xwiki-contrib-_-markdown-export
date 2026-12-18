@@ -46,6 +46,9 @@
       <organization>Ohrner IT GmbH</organization>
     </developer>
   </developers>
+  <properties>
+    <xwiki.issueManagement.jira.id>MDEXPORT</xwiki.issueManagement.jira.id>
+  </properties>
   <dependencyManagement>
     <dependencies>
       <!-- Align the rendering modules required by the Markdown syntax with the version of XWiki Rendering. -->

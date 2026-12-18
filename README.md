@@ -2,9 +2,9 @@
 
 Export one or more wiki pages to a single Markdown file
 
-* Project Lead: Gunter Ohrner
+* Committers: see [xwiki-committers](https://github.com/xwiki/xwiki-committers/blob/master/xwiki-contrib.yaml)
 * Documentation & Download: N/A (not yet published on extensions.xwiki.org)
-* [Issue Tracker](https://jira.xwiki.org/browse/XWIKI-25872) (XWIKI-25872, until the project has its own JIRA project)
+* [Issue Tracker](https://jira.xwiki.org/browse/MDEXPORT)
 * Communication: [Forum](https://forum.xwiki.org), [Chat](https://dev.xwiki.org/xwiki/bin/view/Community/Chat)
 * [Development Practices](https://dev.xwiki.org)
 * Minimal XWiki version supported: XWiki 17.10.0
