@@ -55,7 +55,7 @@ import com.xpn.xwiki.XWikiContext;
  * back to taking a URL that doesn't display a page for a page reference.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = WikiURLResolver.class)
 @Singleton

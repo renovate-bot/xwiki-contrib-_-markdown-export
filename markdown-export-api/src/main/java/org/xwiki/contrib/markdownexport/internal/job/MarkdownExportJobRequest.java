@@ -29,7 +29,7 @@ import org.xwiki.model.reference.DocumentReference;
  * The request of a Markdown export: the pages to export, in their order in the export, and the name of the file.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 public class MarkdownExportJobRequest extends AbstractCheckRightsRequest
 {

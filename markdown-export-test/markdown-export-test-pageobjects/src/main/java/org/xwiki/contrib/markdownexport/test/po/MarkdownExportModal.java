@@ -35,7 +35,7 @@ import org.xwiki.test.ui.po.ViewPage;
  * errors that the export logged, and offers the Markdown file for download.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 public class MarkdownExportModal extends BaseModal
 {

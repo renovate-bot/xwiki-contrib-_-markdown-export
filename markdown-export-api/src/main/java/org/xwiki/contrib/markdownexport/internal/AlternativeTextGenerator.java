@@ -34,7 +34,7 @@ import org.xwiki.rendering.renderer.reference.link.URILabelGenerator;
  * Generates the alternative text that XWiki's HTML gives an image without one, e.g. the name of an attachment.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = AlternativeTextGenerator.class)
 @Singleton

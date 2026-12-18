@@ -35,7 +35,7 @@ import org.xwiki.rendering.listener.HeaderLevel;
  * except that no heading goes beyond level 6, the deepest level there is.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = HeadingNormalizer.class)
 @Singleton

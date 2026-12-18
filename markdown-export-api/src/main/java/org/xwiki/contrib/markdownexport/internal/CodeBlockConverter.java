@@ -45,7 +45,7 @@ import org.xwiki.rendering.renderer.printer.WikiPrinter;
  * </ul>
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = CodeBlockConverter.class)
 @Singleton

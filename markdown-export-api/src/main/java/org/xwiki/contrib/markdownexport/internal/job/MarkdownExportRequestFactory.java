@@ -42,7 +42,7 @@ import com.xpn.xwiki.internal.context.XWikiContextContextStore;
  * Creates the requests of Markdown exports.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = MarkdownExportRequestFactory.class)
 @Singleton

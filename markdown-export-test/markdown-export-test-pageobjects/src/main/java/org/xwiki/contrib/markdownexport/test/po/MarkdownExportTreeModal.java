@@ -30,7 +30,7 @@ import org.xwiki.test.ui.po.ViewPage;
  * The export tree, opened for the Markdown export format, in which the pages to export are selected.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 public class MarkdownExportTreeModal extends ExportTreeModal
 {

@@ -59,7 +59,7 @@ import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
  * Other references, such as URLs of other servers, are kept.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = LinkConverter.class)
 @Singleton

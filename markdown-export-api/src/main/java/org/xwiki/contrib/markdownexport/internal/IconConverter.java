@@ -43,7 +43,7 @@ import org.xwiki.rendering.transformation.icon.IconTransformationConfiguration;
  * symbol stands for are kept.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = IconConverter.class)
 @Singleton

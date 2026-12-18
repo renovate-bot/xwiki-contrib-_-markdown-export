@@ -46,7 +46,7 @@ import org.xwiki.rendering.listener.MetaData;
  * box title, if any. Markdown has no boxes, and the icon of a box is HTML.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = MessageBoxConverter.class)
 @Singleton

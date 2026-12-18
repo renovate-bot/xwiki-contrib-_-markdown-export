@@ -52,7 +52,7 @@ import org.xwiki.rendering.util.ParserUtils;
  * scripts disappear. HTML that can't be parsed is kept as it is, since Markdown allows HTML.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = HTMLConverter.class)
 @Singleton

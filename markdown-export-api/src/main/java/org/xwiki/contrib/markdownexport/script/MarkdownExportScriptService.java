@@ -59,7 +59,7 @@ import com.xpn.xwiki.internal.export.DocumentSelectionResolver;
  * Scripting API to export wiki pages to a single Markdown document.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component
 @Named(MarkdownExportScriptService.ROLE_HINT)

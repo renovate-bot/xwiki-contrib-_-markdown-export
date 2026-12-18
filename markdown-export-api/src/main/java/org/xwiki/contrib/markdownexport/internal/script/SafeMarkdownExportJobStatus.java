@@ -38,7 +38,7 @@ import org.xwiki.script.safe.ScriptSafeProvider;
  * the author of the script that started it. The request isn't exposed at all.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @SuppressWarnings("deprecation")
 public class SafeMarkdownExportJobStatus extends SafeCancelableJobStatus<MarkdownExportJobStatus>

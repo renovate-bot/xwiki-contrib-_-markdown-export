@@ -56,7 +56,7 @@ import com.xpn.xwiki.doc.XWikiDocument;
  * its content as displayed in view mode, converted for Markdown by {@link PageContentConverter}.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 @Component(roles = MarkdownExporter.class)
 @Singleton

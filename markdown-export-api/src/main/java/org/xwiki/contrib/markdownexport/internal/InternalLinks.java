@@ -39,7 +39,7 @@ import org.xwiki.rendering.renderer.printer.WikiPrinter;
  * are written as reference links, and the link reference definitions are written after the last page.
  *
  * @version $Id$
- * @since 1.0.0
+ * @since 0.1.0
  */
 public class InternalLinks
 {
